@@ -8,6 +8,7 @@
 #include <string_view>
 
 namespace fl {
+struct GroundShade;
 class Buffer {
     GLuint vao_=0, vbo_=0;
     GLsizei count_=0;
@@ -23,13 +24,14 @@ public:
 class Renderer {
     struct Font;
     std::unique_ptr<Font> font_;
-    GLuint program_=0, grass_=0;
+    GLuint program_=0, grass_=0, canopy_=0;
     GLint vp_, eye_, style_, lit_, tex_;
 public:
     Renderer();
     Renderer(const Renderer&)=delete;
     Renderer& operator=(const Renderer&)=delete;
     ~Renderer();
+    void setGroundShade(const GroundShade&);
     void begin(const Mat4& vp, Vec3 eye, bool lighting, bool texture);
     void draw(const Buffer& mesh, int style=0, GLenum primitive=GL_TRIANGLES);
     void label(Mesh&,float x,float y,float pixels,Color,std::wstring_view);

@@ -183,6 +183,7 @@ class App {
     }
     void rebuildForest() {
         terrain_=buildForest(motion_.path.samples(),depth_,2026,&trees_);
+        renderer_.setGroundShade(bakeCanopyShade(terrain_,trees_));
         forest_.upload(terrain_,GL_STATIC_DRAW);
     }
     void buildOverlay() {

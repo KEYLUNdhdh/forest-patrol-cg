@@ -8,9 +8,9 @@
 namespace fl {
 namespace {
 
-constexpr float extent = 24.0f;
-constexpr Color warmDirt{0.645f, 0.515f, 0.377f};
-constexpr Color meadow{0.39f, 0.52f, 0.345f};
+constexpr float extent = GroundShade::halfExtent;
+constexpr Color warmDirt{0.625f, 0.514f, 0.397f};
+constexpr Color meadow{0.32f, 0.485f, 0.358f};
 
 struct Rng {
     std::uint32_t state;
@@ -93,6 +93,27 @@ void applyWorldTexture(Mesh& m, std::size_t first, float repeats) {
     }
 }
 
+// Small, flush marks along the tread margins. Their orientation follows the
+// path tangent; leave the centre quiet, especially around the rabbit's feet.
+void trailLitter(Mesh& m,const std::vector<Vec3>& path) {
+    if(path.size()<3)return;
+    Rng rng(0x621ad);
+    for(std::size_t i=0;i<path.size();i+=3){
+        const Vec3 f=unitOr(path[(i+1)%path.size()]-path[i],{1,0,0}),r={-f.z,0,f.x};
+        const float sign=rng.next()%2?-1.f:1.f;
+        Vec3 at=flat(path[i])+r*(sign*rng.range(.82f,1.29f))+Vec3{0,.018f,0};
+        for(int j=0;j<2;++j){
+            const Vec3 p=at+f*rng.range(-.16f,.18f)+r*rng.range(-.06f,.08f);
+            const Vec3 u=f*rng.range(.025f,.079f),v=r*rng.range(.013f,.036f);
+            const Color color=(rng.next()%3?Color{.54f,.45f,.34f}:Color{.69f,.585f,.43f})*rng.range(.94f,1.05f);
+            const auto k=m.vertices.size();
+            m.quad(p-u,p+v,p+u*.74f,p-v*.72f,color);
+            applyWorldTexture(m,k,.95f);
+            for(auto l=k;l<m.vertices.size();++l)m.vertices[l].textured=2;
+        }
+    }
+}
+
 void grassTile(Mesh& m, float x, float z, float width, Color color) {
     const std::size_t first = m.vertices.size();
     m.quad({x, 0, z}, {x, 0, z + width}, {x + width, 0, z + width}, {x + width, 0, z}, color);
@@ -110,10 +131,12 @@ void trail(Mesh& m, const std::vector<Vec3>& path) {
         const Vec3 next = flat(path[(i + 1) % path.size()]);
         const Vec3 along = unitOr(next - previous, {1, 0, 0});
         const Vec3 left = {-along.z, 0, along.x};
-        const float taper = 1.0f + 0.07f * std::sin(p.x * 1.7f) * std::cos(p.z * 1.4f);
+        const float taper = 1.0f + 0.045f * std::sin(p.x * 1.7f) * std::cos(p.z * 1.4f);
+        const float featherL=.27f+.12f*std::sin(p.x*3.f+p.z*1.9f);
+        const float featherR=.25f+.11f*std::sin(p.z*3.6f-p.x*2.4f);
         const Vec3 center = p + Vec3{0, 0.013f, 0};
-        points.push_back({center + left * (1.48f * taper), center + left * (1.23f * taper),
-                          center - left * (1.23f * taper), center - left * (1.48f * taper)});
+        points.push_back({center + left * (1.24f*taper+featherL), center + left * (1.24f * taper),
+                          center - left * (1.24f * taper), center - left * (1.24f*taper+featherR)});
     }
     const auto first = m.vertices.size();
     for (std::size_t i = 0; i < points.size(); ++i) {
@@ -133,7 +156,8 @@ void trail(Mesh& m, const std::vector<Vec3>& path) {
             }
         }
     }
-    applyWorldTexture(m, first, 1.3f);
+    applyWorldTexture(m, first, .95f);
+    for(std::size_t i=first;i<m.vertices.size();++i)m.vertices[i].textured=2.f;
 }
 
 void crown(Mesh& m, Vec3 tip, float width, float length, Color green, bool narrow, Rng& rng) {
@@ -152,11 +176,16 @@ void treeBranch(Mesh& m, Vec3 start, Vec3 dir, float length, float radius, int l
     if (level <= 1) {
         const float spread = length * (leader ? 0.54f : 0.77f);
         if(narrow) {
-            // Evergreen twig clusters have pointed tips rather than round crowns.
-            Vec3 peak=tip+dir*(.40f*length);
-            for(int j=0;j<6;++j) {
-                Vec3 a=tip+horizontal(j*pi/3)*spread*.70f,b=tip+horizontal((j+1)*pi/3)*spread*.70f;
-                m.tri(b,a,peak,leaves);m.tri(a,b,tip-dir*.12f*length,leaves*.84f);
+            // Side shoots carry needles along the twig rather than a little
+            // umbrella balanced on its endpoint. The main crown supplies the spire.
+            const Vec3 fan=unitOr(cross(dir,{0,1,0}),{1,0,0});
+            const Vec3 end=tip+dir*(.19f*length);
+            leaf(m,start,end,fan,spread*.45f,leaves);
+            for(float t:{.35f,.65f}){
+                const Vec3 base=start+(tip-start)*t;
+                for(float sign:{-1.f,1.f})
+                    leaf(m,base,base+dir*(length*.40f)+fan*(sign*.24f*length)-Vec3{0,.07f*length,0},
+                         fan,spread*.20f,leaves*(.90f+.15f*t));
             }
         }else crown(m, tip, spread, length, leaves, false, rng);
         return;
@@ -185,7 +214,7 @@ void treeBranch(Mesh& m, Vec3 start, Vec3 dir, float length, float radius, int l
 void tree(Mesh& m, Vec3 at, float scale, int level, bool fir, std::uint32_t seed) {
     Rng rng(seed);
     const Color bark = (fir ? Color{0.32f, 0.30f, 0.255f} : Color{0.46f, 0.365f, 0.28f}) * rng.range(0.88f, 1.14f);
-    const Color leaves = (fir ? Color{0.19f, 0.37f, 0.32f} : Color{0.385f, 0.53f, 0.32f}) * rng.range(0.86f, 1.10f);
+    const Color leaves = (fir ? Color{0.245f, 0.415f, 0.343f} : Color{0.42f, 0.55f, 0.33f}) * rng.range(0.86f, 1.10f);
     const Vec3 up = normalize({rng.range(-0.045f, 0.045f), 1.0f, rng.range(-0.045f, 0.045f)});
     const Vec3 fork = at + up * ((fir ? 1.01f : 0.86f) * scale);
     branchTube(m, at, fork, 0.235f * scale, 0.137f * scale, bark, 8);
@@ -201,21 +230,28 @@ void tree(Mesh& m, Vec3 at, float scale, int level, bool fir, std::uint32_t seed
         // Layered skirts make the evergreen silhouette legible between the
         // recursively generated twig tips. Irregular hems keep tiers distinct.
         const float phase=rng.range(0,2*pi);
-        for(int tier=0;tier<4;++tier) {
-            const float radius=(1.38f-.245f*tier)*scale;
-            const float y=(1.35f+tier*.73f)*scale;
-            const Color c=leaves*(.87f+.074f*tier);
-            Vec3 rim[9],neck[9];
-            for(int j=0;j<9;++j){
-                const Vec3 d=horizontal(phase+tier*.48f+j*2*pi/9);
-                rim[j]=at+d*(radius*rng.range(.85f,1.12f))+Vec3{0,y+scale*rng.range(-.16f,.18f),0};
-                neck[j]=at+d*(radius*.38f)+Vec3{0,y+scale*.96f,0};
-            }
-            for(int j=0;j<9;++j){
-                const int k=(j+1)%9;
-                m.quad(rim[k],rim[j],neck[j],neck[k],c*rng.range(.95f,1.05f));
-                m.tri(neck[k],neck[j],at+Vec3{0,y+1.55f*scale,0},c*1.06f);
-                m.tri(rim[j],rim[k],at+Vec3{0,y-.13f*scale,0},c*.82f);
+        for(int tier=0;tier<5;++tier) {
+            const float radius=(1.35f-.232f*tier)*scale;
+            const float y=(1.23f+tier*.70f)*scale;
+            const Color c=leaves*(.82f+.065f*tier);
+            const Vec3 core=at+Vec3{0,y+.50f*scale,0};
+            const Vec3 leader=core+Vec3{0,(tier==4?.91f:1.05f)*scale,0};
+            const int count=9-tier/2;
+            // Each bough has a lit spine, two sloping flanks and a drooping end.
+            // Layer them with spaces in the hem instead of making a solid cone.
+            for(int j=0;j<count;++j){
+                const float angle=phase+tier*.72f+j*2*pi/count;
+                Vec3 d=horizontal(angle),t={-d.z,0,d.x};
+                const float reach=radius*rng.range(.86f,1.12f);
+                const Vec3 tip=core+d*reach-Vec3{0,scale*rng.range(.35f,.59f),0};
+                const Vec3 mid=core+d*(reach*.63f)+Vec3{0,scale*.13f,0};
+                const Vec3 flank=core+d*(reach*.70f)-Vec3{0,scale*.19f,0};
+                const float width=reach*(tier==4?.63f:.49f);
+                const Vec3 l=flank+t*width,r=flank-t*width;
+                const Color needles=c*rng.range(.94f,1.07f);
+                m.tri(leader,l,mid,needles);m.tri(leader,mid,r,needles*1.08f);
+                m.tri(mid,l,tip,needles*1.03f);m.tri(mid,tip,r,needles*1.09f);
+                m.tri(core,tip,l,needles*.80f);m.tri(core,r,tip,needles*.82f);
             }
         }
     }
@@ -227,8 +263,11 @@ void tree(Mesh& m, Vec3 at, float scale, int level, bool fir, std::uint32_t seed
 void distantRidge(Mesh& m,float radius,float baseHeight,Color lower,Color upper,unsigned seed) {
     Rng rng(seed);
     constexpr int sections=96;
+    // Mix small integer seeds before using their first RNG sample, so the two
+    // ranges don't share the same valleys when seen from across the clearing.
+    rng.next();rng.next();
     const float phase=rng.range(0,2*pi);
-    auto height=[&](float a){return baseHeight+2.1f*std::sin(3*a+phase)+1.3f*std::cos(5*a-phase)+.65f*std::sin(9*a+phase);};
+    auto height=[&](float a){return baseHeight+2.1f*std::sin(3*a+phase)+1.3f*std::cos(5*a-phase)+.65f*std::sin(9*a+phase)+.27f*std::cos(14*a+phase);};
     auto vertex=[&](float a,float y) {return horizontal(a)*radius+Vec3{0,y,0};};
     auto tri=[&](Vec3 a,Vec3 b,Vec3 c,Color ca,Color cb,Color cc) {
         for(auto v : {Vertex{a,{0,1,0},ca,0,0,-1},Vertex{b,{0,1,0},cb,0,0,-1},Vertex{c,{0,1,0},cc,0,0,-1}})m.vertices.push_back(v);
@@ -238,17 +277,36 @@ void distantRidge(Mesh& m,float radius,float baseHeight,Color lower,Color upper,
         auto foot=[&](float angle){
             return horizontal(angle)*(radius-7.f-2.5f*std::cos(4*angle+phase))+Vec3{0,-.48f,0};
         };
-        Vec3 p=foot(a),q=foot(b),r=vertex(a,height(a)),s=vertex(b,height(b));
-        tri(p,r,q,lower,upper,lower);tri(q,r,s,lower,upper,upper);
-        for(int j=0;j<3;++j) {
-            const float t=a+(b-a)*(j+rng.range(.1f,.92f))/3;
-            const float y=height(t)-.34f, h=rng.range(.65f,2.5f);
-            const float w=h*rng.range(.19f,.29f)/radius;
-            const Color tipColor=upper*rng.range(.93f,1.03f);
+        auto slope=[&](float t,float u){
+            const Vec3 crest=vertex(t,height(t));
+            Vec3 v=foot(t)*(1-u)+crest*u;
+            const float fold=std::sin(pi*u);
+            v+=horizontal(t)*(fold*(1.8f*std::sin(6*t+phase)+1.1f*std::cos(11*t-phase)));
+            v.y+=fold*(.67f*std::sin(5*t-phase)-.40f);
+            return v;
+        };
+        auto tint=[&](float t,float u){
+            const Color tone=lower*(1-u)+upper*u;
+            return tone*(1+std::sin(pi*u)*(.048f*std::sin(6*t+phase)+.035f*std::cos(11*t-phase)));
+        };
+        for(int band=0;band<3;++band){
+            float lo=band/3.f,hi=(band+1)/3.f;
+            auto p=slope(a,lo),q=slope(b,lo),r=slope(a,hi),s=slope(b,hi);
+            tri(p,r,q,tint(a,lo),tint(a,hi),tint(b,lo));tri(q,r,s,tint(b,lo),tint(a,hi),tint(b,hi));
+        }
+        const float thicket=.5f+.30f*std::sin(9*a+phase)+.20f*std::sin(17*a-2*phase);
+        const int crowns=static_cast<int>(thicket*5+.4f);
+        for(int j=0;j<crowns;++j) {
+            const float t=a+(b-a)*(j+rng.range(.05f,.95f))/crowns;
+            const float y=height(t)-.5f, h=rng.range(.85f,2.55f)*(.55f+.79f*thicket);
+            const float w=h*rng.range(.205f,.355f)/radius;
+            const Color tipColor=upper*rng.range(.96f,1.035f);
             for(int tier=0;tier<3;++tier){
-                const float f=tier/3.f,half=w*(1-.67f*f);
-                tri(vertex(t-half,y+f*h),vertex(t,y+(.5f+.25f*tier)*h),
-                    vertex(t+half,y+f*h),upper,tipColor,upper);
+                const float f=tier/3.f,half=w*(1-.80f*f);
+                // The irregular outer flanks avoid repeating three identical triangles.
+                const Vec3 apex=vertex(t+w*.12f,y+(.60f+.22f*tier)*h);
+                tri(vertex(t-half,y+f*h),apex,vertex(t+half*.70f,y+(f+.10f)*h),upper,tipColor,upper);
+                tri(vertex(t-half*.7f,y+(f+.09f)*h),apex,vertex(t+half,y+(f+.01f)*h),upper,tipColor,upper);
             }
         }
     }
@@ -270,10 +328,25 @@ void fernFrond(Mesh& m, Vec3 start, Vec3 dir, float length, int level, Color gre
 
 void fern(Mesh& m, Vec3 at, float s, int level, Rng& rng) {
     const float yaw = rng.range(0, 2 * pi);
-    const Color color = Color{0.32f, 0.57f, 0.235f} * rng.range(0.82f, 1.15f);
-    for (int i = 0; i < 5; ++i) {
-        const Vec3 dir = normalize(horizontal(yaw + i * (2.0f * pi / 5)) + Vec3{0, rng.range(0.54f, 0.98f), 0});
-        fernFrond(m, at + Vec3{0, 0.025f, 0}, dir, s * rng.range(0.65f, 1.1f), level, color);
+    const Color color = Color{0.27f, 0.51f, 0.31f} * rng.range(0.88f, 1.08f);
+    for (int i = 0; i < 6; ++i) {
+        const Vec3 d=horizontal(yaw+i*2.f*pi/6), side={-d.z,0,d.x};
+        const Vec3 dir=normalize(d+Vec3{0,rng.range(.46f,.78f),0});
+        const float len=s*rng.range(.60f,1.08f);
+        const Vec3 root=at+Vec3{0,.018f,0};
+        fernFrond(m,root,dir,len,level,color);
+        // Wide paired pinnae read as one frond in close-up. The original
+        // recursive tip remains visible as a finer silhouette behind them.
+        for(int k=0;k<5;++k){
+            const float t=.10f+.16f*k;
+            Vec3 base=root+dir*(len*t);
+            const float spread=len*(.10f+.13f*std::sin(pi*t))*(1.f-.48f*t);
+            for(float sign:{-1.f,1.f}){
+                Vec3 end=base+side*(sign*spread)+d*(len*(.17f-.08f*t))+Vec3{0,.05f*len,0};
+                Vec3 width=normalize(cross(end-base,{0,1,0}));
+                leaf(m,base,end,width,spread*.22f,color*(.83f+.30f*t));
+            }
+        }
     }
 }
 
@@ -328,6 +401,48 @@ std::vector<Vec3> canonicalPath(const std::vector<Vec3>& input) {
 
 } // namespace
 
+GroundShade bakeCanopyShade(const Mesh& mesh,const std::vector<TreeRange>& trees) {
+    GroundShade shade;
+    constexpr int n=GroundShade::side;
+    constexpr float step=n/(2.f*extent);
+    shade.coverage.assign(n*n,0);
+    struct P {float x,y;};
+    auto project=[step](Vec3 v)->P{
+        // Parallel projection onto y=0, along the same light as the shader.
+        return {(v.x+v.y*(.54f/.74f)+extent)*step,(v.z+v.y*(.40f/.74f)+extent)*step};
+    };
+    auto edge=[](P a,P b,P p){return (b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);};
+    for(const auto& tree:trees)for(auto i=tree.first;i<tree.last;i+=3){
+        const P a=project(mesh.vertices[i].pos),b=project(mesh.vertices[i+1].pos),c=project(mesh.vertices[i+2].pos);
+        const float area=edge(a,b,c);
+        if(std::abs(area)<.001f)continue;
+        const float sign=area>0?1.f:-1.f;
+        const int x0=std::max(0,int(std::floor(std::min({a.x,b.x,c.x}))));
+        const int x1=std::min(n-1,int(std::ceil(std::max({a.x,b.x,c.x}))));
+        const int y0=std::max(0,int(std::floor(std::min({a.y,b.y,c.y}))));
+        const int y1=std::min(n-1,int(std::ceil(std::max({a.y,b.y,c.y}))));
+        for(int y=y0;y<=y1;++y)for(int x=x0;x<=x1;++x){
+            const P p{x+.5f,y+.5f};
+            if(sign*edge(a,b,p)>=0&&sign*edge(b,c,p)>=0&&sign*edge(c,a,p)>=0)shade.coverage[y*n+x]=255;
+        }
+    }
+    // Five-tap binomial penumbra, generated only when the forest changes.
+    const int weight[]={1,4,6,4,1};
+    std::vector<unsigned char> temp(n*n);
+    for(int pass=0;pass<2;++pass){
+        for(int y=0;y<n;++y)for(int x=0;x<n;++x){
+            int sum=0;
+            for(int k=-2;k<=2;++k){
+                int j=std::clamp(pass?y+k:y,0,n-1)*n+std::clamp(pass?x:x+k,0,n-1);
+                sum+=weight[k+2]*shade.coverage[j];
+            }
+            temp[y*n+x]=static_cast<unsigned char>((sum+8)/16);
+        }
+        temp.swap(shade.coverage);
+    }
+    return shade;
+}
+
 Vec3 clearCamera(const Mesh& mesh,const std::vector<TreeRange>& ranges,Vec3 target,Vec3 eye) {
     const Vec3 ray=eye-target;
     const float distance=length(ray);
@@ -377,6 +492,7 @@ Mesh buildForest(const std::vector<Vec3>& closedPath, int depth, unsigned seed, 
     }
     const auto meadowEnd=m.vertices.size();
     trail(m, path);
+    trailLitter(m,path);
     // Continue the meadow past the old square edge, up to the first ridge.
     const float e=extent, far=52.f;
     for (int side=0;side<4;++side) {
@@ -385,8 +501,8 @@ Mesh buildForest(const std::vector<Vec3>& closedPath, int depth, unsigned seed, 
         m.quad(rotate(-e,e),rotate(-far,far),rotate(far,far),rotate(e,e),moss);
         applyWorldTexture(m,begin,.65f);
     }
-    distantRidge(m,62.f,8.2f,{.55f,.68f,.67f},{.64f,.76f,.73f},42);
-    distantRidge(m,45.f,4.0f,{.58f,.69f,.60f},{.46f,.64f,.59f},27);
+    distantRidge(m,62.f,8.0f,{.72f,.80f,.79f},{.585f,.724f,.745f},42);
+    distantRidge(m,45.f,4.0f,{.56f,.681f,.615f},{.405f,.585f,.576f},27);
 
     const Vec3 opening = path.empty() ? Vec3{-7.0f, 0, -4.8f} : path.front();
     const Vec3 forward = path.size() > 1 ? unitOr(path[1] - opening, {1, 0, 0}) : Vec3{1, 0, 0};
@@ -464,20 +580,27 @@ Mesh buildForest(const std::vector<Vec3>& closedPath, int depth, unsigned seed, 
         } else grass(m, p, factor * 0.245f, rng);
     };
 
-    // Accent clusters follow the trail shoulders rather than its centre.
-    const auto stride = std::max<std::size_t>(1, path.size() / 22);
+    // Alternating banks leave gaps along the path. A few low, wide stations
+    // make the foreground read in groups instead of a dotted row of stems.
+    const auto stride = std::max<std::size_t>(1, path.size() / 17);
     for (std::size_t i = 0; i < path.size(); i += stride) {
         const Vec3 tangent = unitOr(path[(i + 1) % path.size()] - path[(i + path.size() - 1) % path.size()], forward);
         const Vec3 left{-tangent.z, 0, tangent.x};
         const Vec3 p = path[i];
-        for (float sign : {-1.0f, 1.0f}) {
+        const float dominant=(i/stride)%3==1?-1.f:1.f;
+        for (float sign : {dominant,-dominant}) {
+            if(sign!=dominant&&(i/stride)%4!=0)continue;
             const Vec3 outward = left * sign;
-            const float fernOffset = rng.range(1.98f, 2.58f);
-            const float fernScale = rng.range(0.75f, 1.3f);
-            putPlant(p + outward * fernOffset, 0, fernScale);
-            const int flowers = rng.next()%3 ? 0 : 2+static_cast<int>(rng.next()%3);
+            const Vec3 bed=p+outward*rng.range(2.45f,3.0f);
+            putPlant(bed,0,rng.range(.80f,1.18f));
+            putPlant(bed+tangent*.46f+outward*.28f,0,rng.range(.55f,.82f));
+            for(int tuft=0;tuft<8;++tuft) {
+                const float u=rng.range(-.90f,.90f),v=rng.range(-.30f,.60f);
+                putPlant(bed+tangent*u+outward*v,3,rng.range(.52f,1.08f));
+            }
+            const int flowers=(i/stride)%3==0?3:0;
             for (int j = 0; j < flowers; ++j) {
-                const float away = rng.range(1.80f, 2.36f);
+                const float away = rng.range(2.05f, 2.48f);
                 const float across = rng.range(-0.74f, 0.74f);
                 const float flowerScale = rng.range(0.63f, 1.05f);
                 putPlant(p + outward * away + tangent * across, 1, flowerScale);
@@ -485,15 +608,20 @@ Mesh buildForest(const std::vector<Vec3>& closedPath, int depth, unsigned seed, 
             const float away = rng.range(1.74f, 2.15f);
             const float across = rng.range(0.66f, 1.38f);
             const float rockScale = rng.range(0.69f, 1.19f);
-            if(rng.next()%3==0)putPlant(p + outward * away + tangent * across, 2, rockScale);
+            if((i/stride)%4==0){
+                const Vec3 rock=p+outward*away+tangent*across;
+                putPlant(rock,2,rockScale);
+                putPlant(rock+outward*.27f+tangent*.31f,2,rockScale*.57f);
+            }
         }
     }
 
-    for (int i = 0; i < 760; ++i) {
-        const Vec3 p{rng.range(-extent + 1, extent - 1), 0, rng.range(-extent + 1, extent - 1)};
-        const float factor = rng.range(0.66f, 1.32f);
-        const int kind = i % 17 == 0 ? 0 : (i % 11 == 0 ? 1 : 3);
-        putPlant(p, kind, factor);
+    for (int i=0;i<104;++i) {
+        const Vec3 center{rng.range(-extent+2,extent-2),0,rng.range(-extent+2,extent-2)};
+        for(int j=0;j<6;++j){
+            const Vec3 p=center+Vec3{rng.range(-1.12f,1.12f),0,rng.range(-.72f,.72f)};
+            putPlant(p, j==0&&i%4==0?0:3, rng.range(.55f,1.08f));
+        }
     }
 
     return m;

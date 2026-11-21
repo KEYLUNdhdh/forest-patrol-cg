@@ -1,5 +1,6 @@
 #include <windows.h>
 #include "render.hpp"
+#include "forest.hpp"
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -32,9 +33,11 @@ uniform vec3 eye;
 uniform bool lighting, useTexture;
 uniform int style;
 uniform sampler2D detail;
+uniform sampler2D canopyShade;
+uniform float shadeHalfExtent;
 uniform sampler2D uiFont;
 out vec4 outColor;
-const vec3 haze=vec3(.82,.845,.765);
+const vec3 haze=vec3(.85,.875,.805);
 const vec3 sunlight=vec3(-.54,.74,-.40);
 float hash2(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 float meadowNoise(vec2 p) {
@@ -48,13 +51,24 @@ void main(){
     if(style==3){outColor=vec4(color,mat.z>0.5?texture(uiFont,mat.xy).r:1.0);return;}
     if(style==4){
         vec3 ray=normalize(world-eye);
-        vec3 sky=mix(haze,vec3(.42,.68,.76),smoothstep(-.035,.52,ray.y));
-        float glow=pow(max(dot(ray,normalize(vec3(-.65,.21,-.73))),0.),8.);
-        outColor=vec4(mix(sky,vec3(.99,.88,.65),.50*glow),1);return;
+        vec3 sky=mix(haze,vec3(.37,.64,.74),smoothstep(-.028,.57,ray.y));
+        float glow=pow(max(dot(ray,normalize(vec3(-.65,.21,-.73))),0.),10.);
+        outColor=vec4(mix(sky,vec3(1.,.906,.705),.58*glow),1);return;
     }
-    if(mat.z<-.5){outColor=vec4(color,1);return;}
+    float dist=length(eye-world);
+    if(mat.z<-.5){
+        float morning=pow(max(dot(normalize(world-eye),normalize(vec3(-.65,.21,-.73))),0.),6.);
+        vec3 air=mix(vec3(.68,.79,.79),vec3(.92,.86,.70),morning*.72);
+        float mist=.10+.23*smoothstep(28.,66.,dist)+.14*(1.-smoothstep(.2,5.5,world.y));
+        outColor=vec4(mix(color,air,mist),1);return;
+    }
     vec3 base=color;
-    if(useTexture && mat.z>0.5) base*=mix(.83,1.08,texture(detail,mat.xy).r);
+    if(useTexture && mat.z>0.5){
+        float grain=texture(detail,mat.xy).r;
+        // Soil and moss share the tile atlas but differ in grain and scale.
+        // Keep the line of travel lower in contrast than the grassy shoulders.
+        base*=(mat.z>1.5)?mix(.966,1.032,grain):mix(.91,1.058,grain);
+    }
     vec3 result=base;
     if(lighting) {
         vec3 N=normalize(normal);
@@ -64,12 +78,16 @@ void main(){
         float spec=pow(max(dot(N,normalize(L+normalize(eye-world))),0),32);
         result=base*(ambient+sun*vec3(.58,.49,.36))+.023*spec*sun;
         if(mat.z>.5) {
-            float pools=meadowNoise(world.xz*.19)+.32*meadowNoise(world.xz*.68);
-            result*=mix(vec3(.84,.90,.91),vec3(1.09,1.06,.98),smoothstep(.30,.98,pools));
+            float pools=meadowNoise(world.xz*.20)+.32*meadowNoise(world.xz*.61);
+            vec3 sunPatch=mix(vec3(.84,.92,.91),vec3(1.09,1.06,.95),smoothstep(.30,.98,pools));
+            result*=(mat.z>1.5)?mix(vec3(1.),sunPatch,.56):sunPatch;
+            vec2 uv=world.xz/(2.*shadeHalfExtent)+.5;
+            float shade=texture(canopyShade,uv).r;
+            result*=mix(vec3(1.),vec3(.56,.69,.78),shade);
         }
     }
-    float fog=smoothstep(9.0,49.0,length(eye-world));
-    outColor=vec4(mix(result,vec3(.66,.77,.70),fog*.86),1);
+    float fog=smoothstep(10.,47.,dist);
+    outColor=vec4(mix(result,vec3(.63,.76,.725),fog*.88),1);
 }
 )GLSL";
 
@@ -184,6 +202,8 @@ Renderer::Renderer():font_(std::make_unique<Font>()) {
     vp_=glGetUniformLocation(program_,"vp");eye_=glGetUniformLocation(program_,"eye");
     style_=glGetUniformLocation(program_,"style");lit_=glGetUniformLocation(program_,"lighting");tex_=glGetUniformLocation(program_,"useTexture");
     glUseProgram(program_);glUniform1i(glGetUniformLocation(program_,"uiFont"),1);
+    glUniform1i(glGetUniformLocation(program_,"canopyShade"),2);
+    glUniform1f(glGetUniformLocation(program_,"shadeHalfExtent"),GroundShade::halfExtent);
     std::array<unsigned char,64*64> pixels{};
     unsigned r=0xBDE32F1u;
     for(int y=0;y<64;++y) for(int x=0;x<64;++x) {
@@ -197,7 +217,17 @@ Renderer::Renderer():font_(std::make_unique<Font>()) {
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
     glGenerateMipmap(GL_TEXTURE_2D);
 }
-Renderer::~Renderer(){glDeleteTextures(1,&grass_);glDeleteProgram(program_);}
+Renderer::~Renderer(){glDeleteTextures(1,&canopy_);glDeleteTextures(1,&grass_);glDeleteProgram(program_);}
+void Renderer::setGroundShade(const GroundShade& shade) {
+    if(!canopy_)glGenTextures(1,&canopy_);
+    glActiveTexture(GL_TEXTURE2);glBindTexture(GL_TEXTURE_2D,canopy_);
+    glTexImage2D(GL_TEXTURE_2D,0,GL_R8,GroundShade::side,GroundShade::side,0,GL_RED,GL_UNSIGNED_BYTE,shade.coverage.data());
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_BORDER);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_BORDER);
+    glGenerateMipmap(GL_TEXTURE_2D);glActiveTexture(GL_TEXTURE0);
+}
 void Renderer::begin(const Mat4& vp,Vec3 eye,bool lighting,bool texture) {
     glUseProgram(program_);glUniformMatrix4fv(vp_,1,GL_FALSE,vp.m);glUniform3f(eye_,eye.x,eye.y,eye.z);
     glUniform1i(lit_,lighting);glUniform1i(tex_,texture);
