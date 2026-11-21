@@ -1,0 +1,17 @@
+# OpenGL 环境
+
+课程综合实验「森林巡检」的构建、操作和验收见 [forest_lab/README.md](forest_lab/README.md)。下面是早期 OpenGL 环境示例。
+
+本项目使用 MinGW-w64、CMake、GLFW 3.4 和 GLAD（OpenGL 3.3 Core）。
+
+## 编译
+
+由于 MinGW Makefiles 对当前中文路径兼容性不稳定，推荐在 ASCII 路径构建：
+
+```powershell
+cmake -S C:\OpenGLDemo -B C:\OpenGLDemo\build -G "MinGW Makefiles"
+cmake --build C:\OpenGLDemo\build -j 4
+C:\OpenGLDemo\build\opengl_demo.exe
+```
+
+运行后会打开窗口，并在终端打印 OpenGL 版本。

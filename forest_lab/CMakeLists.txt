@@ -1,0 +1,22 @@
+add_library(forest_motion STATIC motion.cpp)
+add_executable(forest_lab main.cpp render.cpp forest.cpp robot.cpp)
+target_compile_features(forest_lab PRIVATE cxx_std_17)
+target_compile_definitions(forest_lab PRIVATE GLFW_INCLUDE_NONE NOMINMAX)
+target_link_libraries(forest_lab PRIVATE forest_motion glad glfw opengl32 gdi32)
+target_compile_options(forest_lab PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
+add_custom_target(forest_assets
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:forest_lab>/assets"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/robot.obj"
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/robot.mtl"
+        "$<TARGET_FILE_DIR:forest_lab>/assets"
+    VERBATIM)
+add_dependencies(forest_lab forest_assets)
+
+if(BUILD_TESTING)
+    add_executable(forest_motion_tests motion_tests.cpp)
+    target_link_libraries(forest_motion_tests PRIVATE forest_motion)
+    add_test(NAME forest_motion COMMAND forest_motion_tests)
+    add_test(NAME forest_render COMMAND forest_lab --obj --mode chase --seconds 6
+        --view top --path --size 640x480 --capture "${CMAKE_CURRENT_BINARY_DIR}/render_check.ppm")
+endif()

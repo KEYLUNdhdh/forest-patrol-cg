@@ -1,0 +1,508 @@
+#ifdef _WIN32
+#include <windows.h>
+#include <fcntl.h>
+#include <io.h>
+#endif
+#include "forest.hpp"
+#include "motion.hpp"
+#include "render.hpp"
+#include "robot.hpp"
+#include <GLFW/glfw3.h>
+#include <algorithm>
+#include <cmath>
+#include <filesystem>
+#include <iomanip>
+#include <iostream>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace {
+using namespace fl;
+namespace fs=std::filesystem;
+enum class View { Scene, Front, Side, Top, Free, Follow };
+constexpr const wchar_t* viewNames[]={L"透视视图",L"正交正视图",L"正交侧视图",L"正交顶视图",L"自由相机",L"跟随相机"};
+
+struct Options {
+    int width=1200,height=750,depth=3;
+    float seconds=0, arm=0;
+    bool obj=false,path=false,menu=false,hud=true,light=true,texture=true,showcase=false;
+    Mode mode=Mode::Patrol;
+    View view=View::Scene;
+    fs::path capture,asset;
+};
+void help() {
+    std::cout<<"Forest Lab - interactive computer graphics experiment\n"
+             <<"Usage: forest_lab [--capture frame.ppm] [--size WIDTHxHEIGHT]\n"
+             <<"  --view scene|front|side|top|free|follow  --mode manual|patrol|chase\n"
+             <<"  --seconds N  --depth 1..4  --obj  --path  --menu  --arm\n"
+             <<"  --no-hud  --no-light  --no-texture  --asset MODEL.obj\n"
+             <<"  --showcase          27 seconds of 24 fps PPM frames on stdout\n";
+}
+Options args(int argc,char** argv) {
+    Options o;
+    const auto argFloat=[](const std::string& s){
+        std::size_t pos=0; const float v=std::stof(s,&pos);
+        if(pos!=s.size()||!std::isfinite(v)) throw std::runtime_error("Invalid number: "+s);
+        return v;
+    };
+    const auto argInt=[](const std::string& s){
+        std::size_t pos=0; const int v=std::stoi(s,&pos);
+        if(pos!=s.size()) throw std::runtime_error("Invalid integer: "+s);
+        return v;
+    };
+    for(int i=1;i<argc;++i) {
+        const std::string key=argv[i];
+        const auto take=[&]() -> std::string {if(++i>=argc)throw std::runtime_error("Missing value for "+key);return argv[i];};
+        if(key=="--capture") o.capture=fs::path(take());
+        else if(key=="--asset") o.asset=fs::path(take());
+        else if(key=="--seconds") o.seconds=argFloat(take());
+        else if(key=="--depth") o.depth=argInt(take());
+        else if(key=="--size") {
+            auto s=take();auto p=s.find('x');if(p==std::string::npos) throw std::runtime_error("Expected WIDTHxHEIGHT");
+            o.width=argInt(s.substr(0,p));o.height=argInt(s.substr(p+1));
+        } else if(key=="--view") {
+            const auto s=take();
+            const std::vector<std::string> names={"scene","front","side","top","free","follow"};
+            auto p=std::find(names.begin(),names.end(),s);
+            if(p==names.end()) throw std::runtime_error("Unknown view: "+s);
+            o.view=static_cast<View>(p-names.begin());
+        } else if(key=="--mode") {
+            const auto s=take();
+            if(s=="manual")o.mode=Mode::Manual;else if(s=="patrol")o.mode=Mode::Patrol;
+            else if(s=="chase")o.mode=Mode::Chase;else throw std::runtime_error("Unknown mode: "+s);
+        } else if(key=="--obj")o.obj=true;
+        else if(key=="--path")o.path=true;
+        else if(key=="--menu")o.menu=true;
+        else if(key=="--showcase")o.showcase=true;
+        else if(key=="--arm")o.arm=0.95f;
+        else if(key=="--no-hud")o.hud=false;
+        else if(key=="--no-light")o.light=false;
+        else if(key=="--no-texture")o.texture=false;
+        else throw std::runtime_error("Unknown option: "+key);
+    }
+    if(o.width<320||o.height<240||o.width>3600||o.height>2200||o.depth<1||o.depth>4||o.seconds<0||o.seconds>180) {
+        throw std::runtime_error("Size must be 320x240..3600x2200, depth 1..4, and seconds 0..180.");
+    }
+    if(o.showcase&&!o.capture.empty())throw std::runtime_error("Choose either --showcase or --capture.");
+    return o;
+}
+fs::path exeDir(const char* argv0) {
+#ifdef _WIN32
+    wchar_t path[32768];
+    auto n=GetModuleFileNameW(nullptr,path,static_cast<DWORD>(sizeof(path)/sizeof(*path)));
+    if(n && n<sizeof(path)/sizeof(*path)) return fs::path(std::wstring(path,n)).parent_path();
+#endif
+    return fs::absolute(fs::path(argv0)).parent_path();
+}
+struct Glfw {
+    Glfw() {
+        glfwSetErrorCallback([](int code,const char* msg){std::cerr<<"GLFW "<<code<<": "<<msg<<'\n';});
+        if(!glfwInit()) throw std::runtime_error("Could not initialize GLFW.");
+    }
+    ~Glfw(){glfwTerminate();}
+};
+struct Window {
+    GLFWwindow* handle=nullptr;
+    explicit Window(const Options& o) {
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR,3);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR,3);
+        glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
+        glfwWindowHint(GLFW_SAMPLES,4);
+        const bool interactive=o.capture.empty()&&!o.showcase;
+        glfwWindowHint(GLFW_VISIBLE,interactive?GLFW_TRUE:GLFW_FALSE);
+        handle=glfwCreateWindow(o.width,o.height,u8"森林巡检 · 计算机图形学实验",nullptr,nullptr);
+        if(!handle) throw std::runtime_error("Could not create an OpenGL 3.3 Core window.");
+        glfwMakeContextCurrent(handle);
+        if(!gladLoadGL((GLADloadfunc)glfwGetProcAddress)){glfwDestroyWindow(handle);throw std::runtime_error("GLAD initialization failed.");}
+        glfwSetWindowSizeLimits(handle,320,240,GLFW_DONT_CARE,GLFW_DONT_CARE);
+        glfwSwapInterval(interactive?1:0);
+    }
+    ~Window(){glfwDestroyWindow(handle);}
+};
+
+class App {
+    GLFWwindow* w_;
+    Renderer renderer_;
+    Buffer forest_,actors_,shadow_,route_,guides_,points_,hud_;
+    Mesh terrain_;
+    std::vector<TreeRange> trees_;
+    Robot robot_;
+    Motion motion_;
+    View view_;
+    int depth_;
+    bool obj_,path_,menu_,hudVisible_,light_,texture_,paused_=false,loaded_=false;
+    bool dragging_=false;
+    double mouseX_=0,mouseY_=0;
+    float orbit_=1.26f,elevation_=0.29f,zoom_=6.6f,actorScale_=1,turn_=0,arm_=0;
+    Vec3 freePos_={-3.5f,3.1f,-10.0f};
+    float freeYaw_=-0.58f,freePitch_=-0.19f;
+    std::wstring assetNotice_;
+
+    struct Camera {Vec3 eye,look,up;bool ortho;float extent;};
+    struct Button {const wchar_t* label; int action; bool active=false;};
+    enum {Menu=1000, Manual, Patrol, Chase, Skin, Wave, Path, DepthDown, DepthUp,
+          Light, Texture, Pause, Reset, Quit, Perspective, Front, Side, Top, Free, Follow};
+    static Vec3 yawDir(float angle){return {std::sin(angle),0,std::cos(angle)};}
+    bool inspection() const {return view_==View::Front||view_==View::Side||(view_==View::Top&&!path_);}
+    Camera camera()const {
+        const auto& a=motion_.robot;
+        const Vec3 p=a.position+Vec3{0,0.88f*actorScale_,0};
+        const float yaw=a.yaw+turn_;
+        const Vec3 forward=yawDir(yaw),right=yawDir(yaw+pi/2);
+        if(view_==View::Front)return {p+7*forward,p,{0,1,0},true,1.62f*actorScale_};
+        if(view_==View::Side)return {p+7*right,p,{0,1,0},true,1.62f*actorScale_};
+        if(view_==View::Top) {
+            if(path_)return {{0,24,0},{0,0,0},{0,0,1},true,13.1f};
+            return {p+Vec3{0,10,0},p,forward,true,2.05f*actorScale_};
+        }
+        if(view_==View::Free) {
+            auto dir=yawDir(freeYaw_)*std::cos(freePitch_)+Vec3{0,std::sin(freePitch_),0};
+            return {freePos_,freePos_+dir,{0,1,0},false,0};
+        }
+        if(view_==View::Follow) {
+            const Vec3 ahead=yawDir(a.yaw);
+            const Vec3 offset=yawDir(a.yaw+pi/2)*2.10f;
+            const Vec3 eye=p+Vec3{0,2.3f,0}-ahead*zoom_*.68f+offset;
+            return {clearCamera(terrain_,trees_,p,eye),p+ahead*2.05f,{0,1,0},false,0};
+        }
+        const Vec3 horizontal=yawDir(orbit_);
+        Vec3 focus=p;
+        if(motion_.mode!=Mode::Manual) {
+            Vec3 gap=motion_.rabbit.position-a.position;
+            gap.y=0;
+            focus+=normalize(gap)*std::min(.82f,.24f*length(gap));
+        }
+        const Vec3 eye=p+horizontal*(zoom_*std::cos(elevation_))+Vec3{0,zoom_*std::sin(elevation_),0};
+        return {clearCamera(terrain_,trees_,focus,eye),focus,{0,1,0},false,0};
+    }
+    void rebuildForest() {
+        terrain_=buildForest(motion_.path.samples(),depth_,2026,&trees_);
+        forest_.upload(terrain_,GL_STATIC_DRAW);
+    }
+    void buildOverlay() {
+        Mesh route,lines,points;
+        const auto& samples=motion_.path.samples();
+        for(std::size_t i=1;i<samples.size();++i) {
+            Vec3 a=samples[i-1]+Vec3{0,.034f,0};Vec3 b=samples[i]+Vec3{0,.034f,0};
+            Vec3 dir=normalize(b-a);Vec3 width={-dir.z*.028f,0,dir.x*.028f};
+            route.quad(a-width,b-width,b+width,a+width,{0.19f,.94f,.85f});
+        }
+        auto controls=motion_.path.controls();
+        for(std::size_t k=0;k+3<controls.size();k+=4) {
+            for(std::size_t i=k;i<k+4;++i) {
+                Vec3 p=controls[i]+Vec3{0,.10f,0};
+                const bool endpoint=i==k||i==k+3;
+                const float sz=endpoint?.16f:.12f;
+                addBox(points,p,{sz,.15f,sz},endpoint?Color{.92f,.98f,.83f}:Color{1,.66f,.26f});
+                if(i<k+3){
+                    lines.vertices.push_back({p,{},Color{.92f,.65f,.30f}});
+                    lines.vertices.push_back({controls[i+1]+Vec3{0,.10f,0},{},Color{.92f,.65f,.30f}});
+                }
+            }
+        }
+        route_.upload(route,GL_STATIC_DRAW);guides_.upload(lines,GL_STATIC_DRAW);points_.upload(points,GL_STATIC_DRAW);
+    }
+    std::vector<Button> buttons() const {
+        return {{L"手动控制",Manual,motion_.mode==Mode::Manual},{L"自动巡逻",Patrol,motion_.mode==Mode::Patrol},
+                {L"追赶兔子",Chase,motion_.mode==Mode::Chase},{L"切换机器人模型",Skin,obj_},{L"抬起右臂",Wave,arm_!=0},{L"贝塞尔轨迹",Path,path_},
+                {L"透视视图",Perspective,view_==View::Scene},{L"正视 / 侧视 / 顶视",Front,view_>=View::Front&&view_<=View::Top},
+                {L"自由相机",Free,view_==View::Free},{L"跟随相机",Follow,view_==View::Follow},
+                {L"减少植物分枝",DepthDown},{L"增加植物分枝",DepthUp},{L"光照",Light,light_},{L"地面纹理",Texture,texture_},
+                {paused_?L"继续":L"暂停",Pause,paused_},{L"复位场景",Reset},{L"退出",Quit}};
+    }
+    void action(int cmd) {
+        switch(cmd){
+        case Menu: menu_=!menu_;break;
+        case Manual:motion_.setMode(Mode::Manual);break;
+        case Patrol:turn_=0;motion_.setMode(Mode::Patrol);paused_=false;break;
+        case Chase:turn_=0;motion_.setMode(Mode::Chase);paused_=false;break;
+        case Skin:if(loaded_) obj_=!obj_;break;
+        case Wave:arm_=arm_==0?.95f:0;break;
+        case Path:path_=!path_;break;
+        case DepthDown:if(depth_>1){--depth_;rebuildForest();}break;
+        case DepthUp:if(depth_<4){++depth_;rebuildForest();}break;
+        case Light:light_=!light_;break;case Texture:texture_=!texture_;break;
+        case Pause:paused_=!paused_;break;
+        case Quit:glfwSetWindowShouldClose(w_,GLFW_TRUE);break;
+        case Reset:
+            motion_.reset();motion_.setMode(Mode::Patrol);
+            orbit_=1.26f;elevation_=.29f;zoom_=6.6f;actorScale_=1;turn_=arm_=0;paused_=false;
+            view_=View::Scene;break;
+        case Perspective:view_=View::Scene;break;
+        case Front:
+            view_=view_==View::Front?View::Side:view_==View::Side?View::Top:View::Front;break;
+        case Side:view_=View::Side;break;
+        case Top:view_=View::Top;break;
+        case Follow:view_=View::Follow;break;
+        case Free:{
+            if(view_!=View::Free) {
+                auto c=camera();auto f=normalize(c.look-c.eye);freePos_=c.eye;
+                freeYaw_=std::atan2(f.x,f.z);freePitch_=std::clamp(std::asin(f.y),-1.44f,1.44f);
+            }view_=View::Free;break;
+        }
+        }
+    }
+    static void blob(Mesh& m,Vec3 p,float rx,float rz,float opacity) {
+        const Vec3 c={p.x,.018f,p.z};
+        const auto ring=[&](float a){return c+Vec3{rx*std::cos(a),0,rz*std::sin(a)};};
+        for(int i=0;i<22;++i) {
+            const Vec3 n={0,1,0},col={.045f,.071f,.042f};
+            m.vertices.push_back({c,n,col,0,0,opacity});
+            m.vertices.push_back({ring(2*pi*i/22),n,col});
+            m.vertices.push_back({ring(2*pi*(i+1)/22),n,col});
+        }
+    }
+    float uiScale(int w,int h) const {return std::clamp(std::min(h/750.f,w/510.f),.50f,1.50f);}
+    float menuX(int w,float scale)const{return w-208*scale;}
+    void drawHud(int w,int h) {
+        Mesh m;
+        const float s=uiScale(w,h),pad=14*s;
+        const Color paper={.87f,.94f,.86f},sub={.59f,.72f,.66f},green={.54f,.93f,.77f},bg={.063f,.116f,.103f},line={.16f,.26f,.22f};
+        panel(m,pad,pad,260*s,95*s,bg);
+        panel(m,pad,pad,3*s,95*s,green);
+        renderer_.label(m,pad+15*s,pad+9*s,12.f*s,green,L"计算机图形学实验");
+        renderer_.label(m,pad+15*s,pad+22*s,24.f*s,paper,L"森林巡检");
+        const auto state=std::wstring(motion_.mode==Mode::Chase?L"追赶 / ":
+             motion_.mode==Mode::Patrol?L"巡逻 / ":L"手动 / ")+(obj_?L"OBJ 模型":L"方块模型");
+        renderer_.label(m,pad+15*s,pad+52*s,14.f*s,sub,state);
+        const wchar_t* status=viewNames[static_cast<int>(view_)];
+        if(paused_)status=L"已暂停";
+        else if(motion_.mode==Mode::Chase) {
+            if(std::string_view(motion_.status())=="CHASE: RABBIT SCATTER") status=L"兔子正在逃跑";
+            else if(motion_.chaseState==ChaseState::Caught)status=L"已追上兔子";
+            else if(motion_.chaseState==ChaseState::Pursuing)status=L"正在追赶";
+            else status=L"正在接近小径";
+        }
+        renderer_.label(m,pad+15*s,pad+72*s,14.f*s,green,status);
+        if(!assetNotice_.empty())renderer_.label(m,pad,pad+105*s,14.f*s,{1,.61f,.35f},assetNotice_);
+
+        float x=menuX(w,s);
+        panel(m,x,pad,194*s,32*s,bg);
+        renderer_.label(m,x+12*s,pad+7*s,15.f*s,paper,menu_?L"关闭菜单  [Tab]":L"操作菜单  [Tab]");
+        if(menu_) {
+            auto rows=buttons();
+            panel(m,x,pad+38*s,194*s,static_cast<float>(rows.size()*19+38)*s,bg);
+            renderer_.label(m,x+11*s,pad+46*s,13.f*s,green,L"分形深度  "+std::to_wstring(depth_));
+            panel(m,x+10*s,pad+64*s,174*s,s,line);
+            for(std::size_t i=0;i<rows.size();++i) {
+                float y=pad+(71+19*static_cast<float>(i))*s;
+                if(rows[i].active)panel(m,x+6*s,y,182*s,17*s,line);
+                renderer_.label(m,x+12*s,y+1*s,14.f*s,rows[i].active?green:paper,std::wstring(rows[i].active?L"● ":L"    ")+rows[i].label);
+            }
+        }
+        if(w>460*s) {
+            const auto hint=view_==View::Free?L"方向键、PgUp / PgDn 移动相机    右键转向    Tab 菜单":
+                L"WASD 移动    Q/E 转向    +/- 缩放    右键绕看    Tab 菜单";
+            panel(m,pad,h-pad-31*s,std::min(float(w)-2*pad,552*s),31*s,bg);
+            renderer_.label(m,pad+10*s,h-pad-25*s,14.f*s,paper,hint);
+        }
+        if(path_&&!inspection()&&w>480*s)renderer_.label(m,pad,h-pad-53*s,14.f*s,green,L"青色：贝塞尔轨迹    黄色：控制多边形");
+
+        auto projection=identity();projection.m[0]=2.f/w;projection.m[5]=-2.f/h;
+        projection.m[12]=-1;projection.m[13]=1;
+        hud_.upload(m,GL_STREAM_DRAW);
+        renderer_.begin(projection,{},false,false);
+        glDisable(GL_DEPTH_TEST);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+        renderer_.draw(hud_,3);glDisable(GL_BLEND);glEnable(GL_DEPTH_TEST);
+    }
+    void click(double x,double y) {
+        int ww,wh,fw,fh;
+        glfwGetWindowSize(w_,&ww,&wh);glfwGetFramebufferSize(w_,&fw,&fh);
+        if(!ww||!wh||!hudVisible_)return;
+        x*=double(fw)/ww;y*=double(fh)/wh;
+        const float s=uiScale(fw,fh),pad=14*s,mx=menuX(fw,s);
+        if(x<mx||x>mx+194*s) return;
+        if(y>=pad&&y<pad+32*s){action(Menu);return;}
+        if(menu_&&y>=pad+71*s) {
+            const auto rows=buttons();const auto row=static_cast<std::size_t>((y-pad-71*s)/(19*s));
+            if(row<rows.size()&&std::fmod((y-pad)/s-71,19)<17) action(rows[row].action);
+        }
+    }
+    void onKey(int key){
+        switch(key){
+        case GLFW_KEY_ESCAPE:action(Quit);break;
+        case GLFW_KEY_TAB:action(Menu);break; case GLFW_KEY_M:action(Manual);break;
+        case GLFW_KEY_SPACE:action(Patrol);break; case GLFW_KEY_C:action(Chase);break;
+        case GLFW_KEY_O:action(Skin);break;case GLFW_KEY_F:action(Wave);break;
+        case GLFW_KEY_B:action(Path);break;case GLFW_KEY_LEFT_BRACKET:action(DepthDown);break;case GLFW_KEY_RIGHT_BRACKET:action(DepthUp);break;
+        case GLFW_KEY_L:action(Light);break;case GLFW_KEY_T:action(Texture);break;
+        case GLFW_KEY_P:action(Pause);break;case GLFW_KEY_R:action(Reset);break;
+        case GLFW_KEY_H:hudVisible_=!hudVisible_;break;
+        case GLFW_KEY_1:action(Perspective);break;case GLFW_KEY_2:view_=View::Front;break;
+        case GLFW_KEY_3:action(Side);break;case GLFW_KEY_4:action(Top);break;
+        case GLFW_KEY_5:action(Free);break;case GLFW_KEY_6:action(Follow);break;
+        }
+    }
+public:
+    App(GLFWwindow* window,const Options& o,const fs::path& path):w_(window),view_(o.view),depth_(o.depth),
+        obj_(o.obj),path_(o.path),menu_(o.menu),hudVisible_(o.hud),light_(o.light),texture_(o.texture),arm_(o.arm) {
+        std::string error;
+        loaded_=robot_.load(path,error);
+        if(!loaded_) {
+            if(o.obj||!o.asset.empty()) throw std::runtime_error("Could not load robot OBJ: "+error);
+            assetNotice_=L"未找到 OBJ，将显示方块模型";
+            std::cerr<<"OBJ unavailable; block robot remains active: "<<error<<'\n';
+        } else std::cerr<<"Robot OBJ loaded: "<<path<<'\n';
+        motion_.setMode(o.mode);rebuildForest();buildOverlay();
+        glfwSetWindowUserPointer(w_,this);
+        glfwSetKeyCallback(w_,[](GLFWwindow* p,int key,int,int op,int){
+            if(op==GLFW_PRESS)static_cast<App*>(glfwGetWindowUserPointer(p))->onKey(key);
+        });
+        glfwSetMouseButtonCallback(w_,[](GLFWwindow* p,int button,int op,int){
+            auto& a=*static_cast<App*>(glfwGetWindowUserPointer(p));
+            if(button==GLFW_MOUSE_BUTTON_RIGHT){
+                a.dragging_=op==GLFW_PRESS;
+                glfwGetCursorPos(p,&a.mouseX_,&a.mouseY_);
+            }
+            if(button==GLFW_MOUSE_BUTTON_LEFT&&op==GLFW_PRESS){double x,y;glfwGetCursorPos(p,&x,&y);a.click(x,y);}
+        });
+        glfwSetCursorPosCallback(w_,[](GLFWwindow* p,double x,double y){
+            auto& a=*static_cast<App*>(glfwGetWindowUserPointer(p));
+            if(!a.dragging_)return;
+            const float dx=static_cast<float>(x-a.mouseX_)*.006f,dy=static_cast<float>(y-a.mouseY_)*.006f;
+            a.mouseX_=x;a.mouseY_=y;
+            if(a.view_==View::Free){a.freeYaw_-=dx;a.freePitch_=std::clamp(a.freePitch_-dy,-1.44f,1.44f);}
+            else{
+                if(a.view_!=View::Scene){const auto c=a.camera();const Vec3 p2=a.motion_.robot.position;const Vec3 off=c.eye-p2;a.orbit_=std::atan2(off.x,off.z);a.view_=View::Scene;}
+                a.orbit_+=dx;a.elevation_=std::clamp(a.elevation_+dy,.05f,1.49f);
+            }
+        });
+        glfwSetScrollCallback(w_,[](GLFWwindow* p,double,double y){
+            auto& a=*static_cast<App*>(glfwGetWindowUserPointer(p));
+            if(a.view_==View::Free)a.freePos_+=yawDir(a.freeYaw_)*static_cast<float>(y);
+            else a.zoom_=std::clamp(a.zoom_-static_cast<float>(y)*.53f,2.7f,22.f);
+        });
+        glfwSetWindowFocusCallback(w_,[](GLFWwindow* p,int focused){if(!focused)static_cast<App*>(glfwGetWindowUserPointer(p))->dragging_=false;});
+        glEnable(GL_DEPTH_TEST);
+        glClearColor(.57f,.71f,.65f,1);
+    }
+    void tick(float dt,bool live) {
+        Vec3 input;
+        if(live) {
+            const auto key=[&](int k){return glfwGetKey(w_,k)==GLFW_PRESS?1.f:0.f;};
+            const auto c=camera();
+            Vec3 f=c.look-c.eye;f.y=0;f=normalize(f);
+            if(length(f)<.1f)f=c.up;
+            Vec3 right=cross(f,{0,1,0});
+            input=f*(key(GLFW_KEY_W)-key(GLFW_KEY_S))+right*(key(GLFW_KEY_D)-key(GLFW_KEY_A));
+            if(length(input)>1)input=normalize(input);
+            const float turn=key(GLFW_KEY_E)-key(GLFW_KEY_Q);
+            if(length(input)>.01f||turn!=0){motion_.setMode(Mode::Manual);paused_=false;}
+            turn_=std::remainder(turn_+turn*dt*1.9f,2*pi);
+            if(length(input)>.01f&&turn==0) turn_=0;
+            const float up=std::max(key(GLFW_KEY_EQUAL),key(GLFW_KEY_KP_ADD));
+            const float down=std::max(key(GLFW_KEY_MINUS),key(GLFW_KEY_KP_SUBTRACT));
+            actorScale_=std::clamp(actorScale_*std::exp((up-down)*dt),.55f,1.55f);
+            if(view_==View::Free){
+                Vec3 fly=f*(key(GLFW_KEY_UP)-key(GLFW_KEY_DOWN))+right*(key(GLFW_KEY_RIGHT)-key(GLFW_KEY_LEFT));
+                fly.y=key(GLFW_KEY_PAGE_UP)-key(GLFW_KEY_PAGE_DOWN);
+                freePos_+=fly*(4*dt);
+                freePos_.y=std::clamp(freePos_.y,.32f,27.f);
+            }
+        }
+        if(!paused_)motion_.update(dt,input);
+    }
+    void draw(int w,int h) {
+        if(w<=0||h<=0)return;
+        const bool inspect=inspection();
+        if(inspect)glClearColor(.16f,.24f,.25f,1);
+        else glClearColor(.57f,.71f,.65f,1);
+        glViewport(0,0,w,h);
+        glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+        const auto c=camera();const float aspect=float(w)/h;
+        const float extent=c.extent/std::min(1.f,aspect);
+        const auto projection=c.ortho?orthographic(extent*aspect,extent,.04f,95.f):
+            perspective(2*std::atan(std::tan(.42f)/std::min(1.f,aspect)),aspect,.04f,95.f);
+        renderer_.begin(projection*lookAt(c.eye,c.look,c.up),c.eye,light_,texture_);
+        if(!inspect)renderer_.draw(forest_);
+        Mesh shadow;
+        const auto& a=motion_.robot;const auto& rabbit=motion_.rabbit;
+        blob(shadow,a.position,.79f*actorScale_,.64f*actorScale_,.45f);
+        blob(shadow,rabbit.position,.56f,.42f,.42f-std::min(.24f,rabbit.position.y*.5f));
+        shadow_.upload(shadow,GL_STREAM_DRAW);
+        if(light_&&!inspect){
+            glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDepthMask(GL_FALSE);
+            renderer_.draw(shadow_,2);glDepthMask(GL_TRUE);glDisable(GL_BLEND);
+        }
+        if(path_&&!inspect) {
+            renderer_.draw(route_,1);renderer_.draw(guides_,1,GL_LINES);renderer_.draw(points_,1);
+        }
+        Mesh actors;actors.vertices.reserve(12000);
+        if(inspect) {
+            Mesh pedestal;
+            addBox(pedestal,{0,-.079f,0},{1.85f*actorScale_,.15f,1.85f*actorScale_},{.29f,.45f,.40f});
+            appendMesh(actors,pedestal,translation(a.position)*rotationY(a.yaw+turn_));
+        }
+        robot_.draw(actors,translation(a.position)*rotationY(a.yaw+turn_)*scaling({actorScale_,actorScale_,actorScale_}),
+                    obj_,a.gaitPhase,a.gaitStrength,arm_);
+        if(!inspect)drawRabbit(actors,translation(rabbit.position)*rotationY(rabbit.yaw));
+        actors_.upload(actors,GL_STREAM_DRAW);renderer_.draw(actors_);
+        if(hudVisible_)drawHud(w,h);
+    }
+    void showcaseFrame(int frame) {
+        constexpr int fps=24;
+        if(frame==0){action(Reset);obj_=false;path_=false;menu_=false;depth_=3;rebuildForest();}
+        if(frame==2*fps){action(Manual);view_=View::Front;}
+        if(frame==4*fps){action(Skin);action(Wave);menu_=true;}
+        if(frame==6*fps){view_=View::Side;menu_=false;}
+        if(frame==8*fps){action(Wave);view_=View::Top;}
+        if(frame==10*fps){action(Reset);view_=View::Scene;depth_=1;rebuildForest();action(Manual);menu_=true;}
+        if(frame==12*fps){depth_=4;rebuildForest();}
+        if(frame==14*fps){action(Light);action(Texture);}
+        if(frame==15*fps){action(Light);action(Texture);menu_=false;depth_=3;rebuildForest();}
+        if(frame==16*fps){view_=View::Top;path_=true;}
+        if(frame==18*fps){action(Reset);view_=View::Follow;path_=true;action(Chase);}
+        if(frame==21*fps){view_=View::Scene;orbit_=3.4f;elevation_=0.53f;zoom_=7.9f;}
+        if(frame==25*fps){view_=View::Top;}
+        if(view_==View::Scene&&frame>=21*fps&&frame<25*fps)orbit_+=0.014f;
+        tick(1.f/fps,false);
+    }
+    void log()const {
+        const auto& a=motion_.robot;
+        std::cerr<<std::fixed<<std::setprecision(3)<<"Mode: "<<motion_.status()
+            <<"; robot ("<<a.position.x<<", "<<a.position.z<<"); skin "<<(obj_?"OBJ":"block")
+            <<"; depth "<<depth_<<"; path length "<<motion_.path.totalLength()<<'\n';
+    }
+};
+}
+
+int main(int argc,char** argv) {
+    try {
+        if(argc==2&&(std::string(argv[1])=="--help"||std::string(argv[1])=="-h")){help();return 0;}
+        const auto o=args(argc,argv);
+        const auto asset=o.asset.empty()?exeDir(argv[0])/"assets"/"robot.obj":o.asset;
+        Glfw glfw;Window window(o);App app(window.handle,o,asset);
+        std::cerr<<"OpenGL: "<<glGetString(GL_VERSION)<<" / "<<glGetString(GL_RENDERER)<<'\n';
+        if(!o.capture.empty()) {
+            const int count=static_cast<int>(std::lround(o.seconds*120));
+            for(int i=0;i<count;++i)app.tick(1.f/120,false);
+            int w,h;glfwGetFramebufferSize(window.handle,&w,&h);
+            if(w<=0||h<=0)throw std::runtime_error("Framebuffer is unavailable.");
+            app.draw(w,h);writePpm(o.capture,w,h);app.log();
+            std::cerr<<"Saved "<<w<<'x'<<h<<" to "<<o.capture<<'\n';
+        } else if(o.showcase) {
+#ifdef _WIN32
+            _setmode(_fileno(stdout),_O_BINARY);
+#endif
+            int w,h;glfwGetFramebufferSize(window.handle,&w,&h);
+            if(w<=0||h<=0)throw std::runtime_error("Framebuffer is unavailable.");
+            for(int i=0;i<27*24;++i){app.showcaseFrame(i);app.draw(w,h);writePpm(std::cout,w,h);}
+            std::cout.flush();
+            if(!std::cout)throw std::runtime_error("Showcase output stream closed.");
+            app.log();
+        } else {
+            double last=glfwGetTime();
+            while(!glfwWindowShouldClose(window.handle)){
+                glfwPollEvents();
+                const double now=glfwGetTime();const auto dt=static_cast<float>(std::clamp(now-last,0.0,.10));last=now;
+                app.tick(dt,true);
+                int w,h;glfwGetFramebufferSize(window.handle,&w,&h);
+                if(w>0&&h>0){app.draw(w,h);glfwSwapBuffers(window.handle);}
+                else glfwWaitEventsTimeout(.05);
+            }
+        }
+        return 0;
+    }catch(const std::exception& e){std::cerr<<"Forest Patrol: "<<e.what()<<'\n';return 1;}
+}

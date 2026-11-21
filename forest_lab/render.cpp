@@ -1,0 +1,208 @@
+#include <windows.h>
+#include "render.hpp"
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <fstream>
+#include <stdexcept>
+#include <unordered_map>
+
+namespace fl {
+namespace {
+const char* vert=R"GLSL(#version 330 core
+layout(location=0) in vec3 p;
+layout(location=1) in vec3 n;
+layout(location=2) in vec3 c;
+layout(location=3) in vec3 material;
+uniform mat4 vp;
+out vec3 world,normal,color,mat;
+void main(){world=p; normal=n; color=c; mat=material; gl_Position=vp*vec4(p,1);}
+)GLSL";
+const char* frag=R"GLSL(#version 330 core
+in vec3 world,normal,color,mat;
+uniform vec3 eye;
+uniform bool lighting, useTexture;
+uniform int style;
+uniform sampler2D detail;
+uniform sampler2D uiFont;
+out vec4 outColor;
+void main(){
+    if(style==1){outColor=vec4(color,1);return;}
+    if(style==2){outColor=vec4(color,mat.z);return;}
+    if(style==3){outColor=vec4(color,mat.z>0.5?texture(uiFont,mat.xy).r:1.0);return;}
+    vec3 base=color;
+    if(useTexture && mat.z>0.5) base*=mix(0.70,1.20,texture(detail,mat.xy).r);
+    vec3 result=base;
+    if(lighting) {
+        vec3 N=normalize(normal);
+        vec3 L=normalize(vec3(-0.55,0.82,-0.30));
+        float sun=max(dot(N,L),0);
+        vec3 ambient=mix(vec3(0.43,0.44,0.40),vec3(0.63,0.70,0.74),N.y*0.5+0.5);
+        float spec=pow(max(dot(N,normalize(L+normalize(eye-world))),0),25);
+        result=base*(ambient+sun*vec3(0.53,0.47,0.34))+0.055*spec*sun;
+    }
+    float fog=smoothstep(12.0,52.0,length(eye-world));
+    outColor=vec4(mix(result,vec3(0.57,0.71,0.65),fog*0.82),1);
+}
+)GLSL";
+
+GLuint shader(GLenum type,const char* src) {
+    GLuint id=glCreateShader(type);
+    glShaderSource(id,1,&src,nullptr);glCompileShader(id);
+    int ok=0;glGetShaderiv(id,GL_COMPILE_STATUS,&ok);
+    if(!ok) {
+        char log[4096]={};glGetShaderInfoLog(id,sizeof(log),nullptr,log);
+        glDeleteShader(id);throw std::runtime_error(std::string("Shader compile: ")+log);
+    }
+    return id;
+}
+}
+
+// Cache Chinese glyphs from the installed Windows UI font as grayscale.
+struct Renderer::Font {
+    static constexpr int cell=32, atlas=512, cols=atlas/cell, capacity=cols*cols;
+    struct Glyph {float u0,v0,u1,v1,advance;};
+    GLuint texture=0;
+    HDC dc=nullptr;
+    HBITMAP bitmap=nullptr;
+    HFONT handle=nullptr;
+    HGDIOBJ oldBitmap=nullptr,oldFont=nullptr;
+    void* pixels=nullptr;
+    std::unordered_map<wchar_t,Glyph> glyphs;
+    Font() {
+        dc=CreateCompatibleDC(nullptr);
+        BITMAPINFO info{};
+        info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
+        info.bmiHeader.biWidth=cell;info.bmiHeader.biHeight=-cell;
+        info.bmiHeader.biPlanes=1;info.bmiHeader.biBitCount=32;info.bmiHeader.biCompression=BI_RGB;
+        if(dc)bitmap=CreateDIBSection(dc,&info,DIB_RGB_COLORS,&pixels,nullptr,0);
+        handle=CreateFontW(-24,0,0,0,FW_MEDIUM,FALSE,FALSE,FALSE,GB2312_CHARSET,
+                           OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,
+                           DEFAULT_PITCH|FF_DONTCARE,L"Microsoft YaHei UI");
+        if(!dc||!bitmap||!pixels||!handle) {
+            cleanup();
+            throw std::runtime_error("Chinese UI font initialization failed.");
+        }
+        oldBitmap=SelectObject(dc,bitmap);oldFont=SelectObject(dc,handle);
+        SetTextColor(dc,RGB(255,255,255));SetBkMode(dc,TRANSPARENT);
+        std::vector<unsigned char> blank(atlas*atlas);
+        glGenTextures(1,&texture);glActiveTexture(GL_TEXTURE1);glBindTexture(GL_TEXTURE_2D,texture);
+        glTexImage2D(GL_TEXTURE_2D,0,GL_R8,atlas,atlas,0,GL_RED,GL_UNSIGNED_BYTE,blank.data());
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+        glActiveTexture(GL_TEXTURE0);
+    }
+    ~Font(){if(texture)glDeleteTextures(1,&texture);cleanup();}
+    void cleanup() {
+        if(oldBitmap) SelectObject(dc,oldBitmap);
+        if(oldFont) SelectObject(dc,oldFont);
+        if(bitmap) DeleteObject(bitmap);
+        if(handle) DeleteObject(handle);
+        if(dc) DeleteDC(dc);
+    }
+    Glyph get(wchar_t ch) {
+        const auto existing=glyphs.find(ch);
+        if(existing!=glyphs.end())return existing->second;
+        const auto i=static_cast<int>(glyphs.size());
+        if(i>=capacity)throw std::runtime_error("Chinese UI font cache is full.");
+        PatBlt(dc,0,0,cell,cell,BLACKNESS);
+        TextOutW(dc,1,0,&ch,1);
+        GdiFlush();
+        SIZE size{};GetTextExtentPoint32W(dc,&ch,1,&size);
+        const int x=cell*(i%cols),y=cell*(i/cols);
+        std::array<unsigned char,cell*cell> data{};
+        const auto* bgra=static_cast<const unsigned char*>(pixels);
+        for(int p=0;p<cell*cell;++p)data[p]=bgra[p*4];
+        glActiveTexture(GL_TEXTURE1);glBindTexture(GL_TEXTURE_2D,texture);
+        glTexSubImage2D(GL_TEXTURE_2D,0,x,y,cell,cell,GL_RED,GL_UNSIGNED_BYTE,data.data());
+        glActiveTexture(GL_TEXTURE0);
+        Glyph g{float(x)/atlas,float(y)/atlas,float(x+cell)/atlas,float(y+cell)/atlas,float(std::max(1L,size.cx))};
+        glyphs.emplace(ch,g);
+        return g;
+    }
+};
+
+Buffer::~Buffer(){ if(vbo_) glDeleteBuffers(1,&vbo_);if(vao_) glDeleteVertexArrays(1,&vao_); }
+void Buffer::upload(const Mesh& data, GLenum usage) {
+    if(!vao_){
+        glGenVertexArrays(1,&vao_);glGenBuffers(1,&vbo_);
+        glBindVertexArray(vao_);glBindBuffer(GL_ARRAY_BUFFER,vbo_);
+        const std::size_t offsets[]={offsetof(Vertex,pos),offsetof(Vertex,normal),offsetof(Vertex,color),offsetof(Vertex,u)};
+        for(GLuint i=0;i<4;++i) {
+            glEnableVertexAttribArray(i);
+            glVertexAttribPointer(i,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),reinterpret_cast<const void*>(offsets[i]));
+        }
+    }
+    count_=static_cast<GLsizei>(data.vertices.size());
+    glBindBuffer(GL_ARRAY_BUFFER,vbo_);
+    glBufferData(GL_ARRAY_BUFFER,data.vertices.size()*sizeof(Vertex),data.vertices.data(),usage);
+}
+void Buffer::draw(GLenum primitive) const {
+    if(count_) { glBindVertexArray(vao_);glDrawArrays(primitive,0,count_); }
+}
+Renderer::Renderer():font_(std::make_unique<Font>()) {
+    const auto v=shader(GL_VERTEX_SHADER,vert);
+    GLuint f=0;
+    try { f=shader(GL_FRAGMENT_SHADER,frag); } catch(...) {glDeleteShader(v);throw;}
+    program_=glCreateProgram();
+    glAttachShader(program_,v);glAttachShader(program_,f);glLinkProgram(program_);
+    glDeleteShader(v);glDeleteShader(f);
+    int ok=0;glGetProgramiv(program_,GL_LINK_STATUS,&ok);
+    if(!ok) {
+        char log[4096]={};glGetProgramInfoLog(program_,sizeof(log),nullptr,log);
+        glDeleteProgram(program_);throw std::runtime_error(std::string("Shader link: ")+log);
+    }
+    vp_=glGetUniformLocation(program_,"vp");eye_=glGetUniformLocation(program_,"eye");
+    style_=glGetUniformLocation(program_,"style");lit_=glGetUniformLocation(program_,"lighting");tex_=glGetUniformLocation(program_,"useTexture");
+    glUseProgram(program_);glUniform1i(glGetUniformLocation(program_,"uiFont"),1);
+    std::array<unsigned char,64*64> pixels{};
+    unsigned r=0xBDE32F1u;
+    for(int y=0;y<64;++y) for(int x=0;x<64;++x) {
+        r^=r<<13;r^=r>>17;r^=r<<5;
+        float streak=std::sin(float((x/2)*11+y/7))*19;
+        pixels[y*64+x]=static_cast<unsigned char>(141+(r%67)+streak);
+    }
+    glGenTextures(1,&grass_);glBindTexture(GL_TEXTURE_2D,grass_);
+    glTexImage2D(GL_TEXTURE_2D,0,GL_R8,64,64,0,GL_RED,GL_UNSIGNED_BYTE,pixels.data());
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+    glGenerateMipmap(GL_TEXTURE_2D);
+}
+Renderer::~Renderer(){glDeleteTextures(1,&grass_);glDeleteProgram(program_);}
+void Renderer::begin(const Mat4& vp,Vec3 eye,bool lighting,bool texture) {
+    glUseProgram(program_);glUniformMatrix4fv(vp_,1,GL_FALSE,vp.m);glUniform3f(eye_,eye.x,eye.y,eye.z);
+    glUniform1i(lit_,lighting);glUniform1i(tex_,texture);
+    glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,grass_);
+}
+void Renderer::draw(const Buffer& mesh,int style,GLenum primitive){glUniform1i(style_,style);mesh.draw(primitive);}
+void panel(Mesh& mesh,float x,float y,float w,float h,Color color) {
+    mesh.quad({x,y,0},{x+w,y,0},{x+w,y+h,0},{x,y+h,0},color);
+}
+void Renderer::label(Mesh& mesh,float x,float y,float px,Color color,std::wstring_view label) {
+    const float scale=px/24.f, span=scale*Font::cell;
+    for(const auto ch:label) {
+        const auto g=font_->get(ch);
+        if(ch!=L' '){
+            const Vertex a{{x,y,0},{},color,g.u0,g.v0,1},b{{x+span,y,0},{},color,g.u1,g.v0,1},
+                         c{{x+span,y+span,0},{},color,g.u1,g.v1,1},d{{x,y+span,0},{},color,g.u0,g.v1,1};
+            mesh.vertices.insert(mesh.vertices.end(),{a,b,c,a,c,d});
+        }
+        x+=g.advance*scale;
+    }
+}
+void writePpm(const std::filesystem::path& file,int w,int h) {
+    std::ofstream out(file,std::ios::binary);
+    writePpm(out,w,h);
+}
+void writePpm(std::ostream& out,int w,int h) {
+    std::vector<unsigned char> rgb(static_cast<std::size_t>(w)*h*3);
+    glReadBuffer(GL_BACK);glPixelStorei(GL_PACK_ALIGNMENT,1);
+    glReadPixels(0,0,w,h,GL_RGB,GL_UNSIGNED_BYTE,rgb.data());
+    if(glGetError()!=GL_NO_ERROR) throw std::runtime_error("OpenGL framebuffer read failed.");
+    out<<"P6\n"<<w<<' '<<h<<"\n255\n";
+    for(int y=h-1;y>=0;--y) out.write(reinterpret_cast<const char*>(rgb.data()+std::size_t(y)*w*3),std::streamsize(w)*3);
+    if(!out) throw std::runtime_error("Could not save framebuffer image.");
+}
+}
