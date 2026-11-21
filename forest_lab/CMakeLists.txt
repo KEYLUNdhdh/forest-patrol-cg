@@ -1,4 +1,5 @@
-add_library(forest_motion STATIC motion.cpp)
+add_library(forest_motion STATIC motion.cpp world.cpp collision.cpp navigator.cpp)
+target_compile_options(forest_motion PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
 add_executable(forest_lab main.cpp render.cpp forest.cpp robot.cpp composition.cpp tree_fade.cpp)
 target_compile_features(forest_lab PRIVATE cxx_std_17)
 target_compile_definitions(forest_lab PRIVATE GLFW_INCLUDE_NONE NOMINMAX)
@@ -14,6 +15,9 @@ add_custom_target(forest_assets
 add_dependencies(forest_lab forest_assets)
 
 if(BUILD_TESTING)
+    add_executable(forest_world_tests world_tests.cpp)
+    target_link_libraries(forest_world_tests PRIVATE forest_motion)
+    add_test(NAME forest_world COMMAND forest_world_tests)
     add_executable(forest_fade_render_tests fade_render_tests.cpp render.cpp)
     target_compile_definitions(forest_fade_render_tests PRIVATE NOMINMAX)
     target_compile_options(forest_fade_render_tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
