@@ -15,6 +15,9 @@ add_custom_target(forest_assets
 add_dependencies(forest_lab forest_assets)
 
 if(BUILD_TESTING)
+    add_executable(forest_prediction_tests prediction_tests.cpp)
+    target_link_libraries(forest_prediction_tests PRIVATE forest_motion)
+    add_test(NAME forest_prediction COMMAND forest_prediction_tests)
     add_executable(forest_chase_trials chase_trials.cpp)
     target_link_libraries(forest_chase_trials PRIVATE forest_motion)
     add_test(NAME forest_free_chase COMMAND forest_chase_trials)

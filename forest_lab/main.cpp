@@ -36,7 +36,7 @@ struct Options {
     View view=View::Rabbit;
     std::optional<float> orbitDegrees;
     std::optional<std::array<Vec3,2>> freePose;
-    bool nav=false;
+    bool nav=false,patrolRoute=false;
     unsigned rabbitSeed=2026;
     bool opaqueReference=false;
     bool night=false,twilight=false,farmRun=false,stats=false,benchmark=false;
@@ -47,7 +47,7 @@ void help() {
              <<"Usage: forest_lab [--capture frame.ppm] [--size WIDTHxHEIGHT]\n"
              <<"  --view rabbit|front|side|top|free|follow|overview  --mode manual|patrol|chase\n"
              <<"  --time day|night|dusk  (dusk starts the same live day-to-night transition)\n"
-             <<"  --seconds N  --depth 1..4  --obj  --path  --menu  --arm\n"
+             <<"  --seconds N  --depth 1..4  --obj  --path (rabbit history + forecast)  --patrol-route  --menu  --arm\n"
              <<"  --no-hud  --no-light  --no-texture  --asset MODEL.obj\n"
              <<"  --orbit-deg N       initial right-drag bearing for scene or follow\n"
              <<"  --opaque-reference  capture the same frame without fading (requires --capture)\n"
@@ -106,6 +106,7 @@ Options args(int argc,char** argv) {
             else if(s=="chase")o.mode=Mode::Chase;else throw std::runtime_error("Unknown mode: "+s);
         } else if(key=="--obj")o.obj=true;
         else if(key=="--path")o.path=true;
+        else if(key=="--patrol-route")o.patrolRoute=true;
         else if(key=="--menu")o.menu=true;
         else if(key=="--benchmark")o.benchmark=true;
         else if(key=="--stats")o.stats=true;
@@ -176,7 +177,9 @@ class App {
     Buffer horizon_,fringe_,sky_,actors_,shadow_,route_,rabbitTrack_,rabbitTip_,guides_,points_,hud_;
     std::uint64_t trailRevision_=0;
     bool guidesVisible_=false;
-    bool navVisible_=false;
+    bool navVisible_=false,patrolRouteVisible_=false;
+    RabbitForecast forecast_;
+    Buffer predictionLine_;
     Buffer navPath_;
     static constexpr Color navInk{1.f,.84f,.13f};
     static constexpr Color patrolInk{.13f,.94f,.93f},rabbitInk{1.f,.34f,.70f};
@@ -201,9 +204,9 @@ class App {
     struct Button {const wchar_t* label; int action; bool active=false;};
     enum {Menu=1000, Manual, Patrol, Chase, Skin, Wave, Path, DepthDown, DepthUp,
           Light, Texture, Pause, Reset, Quit, RabbitView, Front, Side, Top, Free, Follow, Overview, TimeSwitch, FarmRun,
-          Guides, Nav, RobotSpeedRow, RabbitSpeedRow, RobotSlower, RobotFaster, RabbitSlower, RabbitFaster};
+          Guides, Nav, PatrolRoute, RobotSpeedRow, RabbitSpeedRow, RobotSlower, RobotFaster, RabbitSlower, RabbitFaster};
     static Vec3 yawDir(float angle){return {std::sin(angle),0,std::cos(angle)};}
-    bool mapOverlay()const{return path_||guidesVisible_||navVisible_;}
+    bool mapOverlay()const{return path_||patrolRouteVisible_||guidesVisible_||navVisible_;}
     bool inspection() const {return lens_.view==View::Front||lens_.view==View::Side||(lens_.view==View::Top&&!mapOverlay());}
     bool dynamicLens()const{return lens_.dynamic();}
     CameraSubjects subjects()const{
@@ -261,7 +264,6 @@ class App {
         mesh.quad(a+side,b+side,b-side,a-side,color);
     }
     void drawPaths(){
-        renderer_.draw(route_,1);
         const auto& trail=motion_.rabbitTrail();
         const auto& samples=trail.points();
         if(trailRevision_!=trail.revision()){
@@ -275,6 +277,26 @@ class App {
         // Join the most recent stored sample to the rabbit's actual feet.
         Mesh tip;ribbon(tip,samples.back(),motion_.rabbit.position,.17f,.105f,rabbitInk);
         if(!tip.vertices.empty()){rabbitTip_.upload(tip,GL_STREAM_DRAW);renderer_.draw(rabbitTip_,1);}
+        const int first=forecast_.update(motion_);
+        const auto& samplesAhead=forecast_.saved().points;
+        Vec3 from=motion_.rabbit.position;
+        Mesh dashes;double arc=0;
+        constexpr double period=.84,ink=.51;
+        for(int i=1;i<=RabbitPrediction::horizon;++i){
+            Vec3 to=samplesAhead[first+i],delta=to-from;
+            const double len=gap(from,to);
+            if(len>0){
+                // Intersect this physics segment with the painted arc intervals.
+                // This keeps each dash the same length even while accelerating.
+                for(double start=std::floor(arc/period)*period;start<arc+len;start+=period){
+                    double lo=std::max(arc,start),hi=std::min(arc+len,start+ink);
+                    if(hi>lo)ribbon(dashes,from+delta*float((lo-arc)/len),from+delta*float((hi-arc)/len),.17f,.105f,rabbitInk);
+                }
+                arc+=len;
+            }
+            from=to;
+        }
+        if(!dashes.vertices.empty()){predictionLine_.upload(dashes,GL_STREAM_DRAW);renderer_.draw(predictionLine_,1);}
     }
     void drawNavigation(){
         const auto& f=motion_.follower;
@@ -325,7 +347,8 @@ class App {
     std::vector<Button> buttons() const {
         return {{L"手动控制",Manual,motion_.mode==Mode::Manual},{L"自动巡逻",Patrol,motion_.mode==Mode::Patrol},
                 {L"追赶兔子",Chase,motion_.mode==Mode::Chase},{L"机器人速度",RobotSpeedRow},{L"兔子速度",RabbitSpeedRow},
-                {L"双路径  [B]",Path,path_},{L"追赶导航  [V]",Nav,navVisible_},{L"贝塞尔控制多边形  [G]",Guides,guidesVisible_},
+                {L"兔子足迹与预测  [B]",Path,path_},{L"机器人巡逻路线  [Y]",PatrolRoute,patrolRouteVisible_},
+                {L"追赶导航  [V]",Nav,navVisible_},{L"贝塞尔控制多边形  [G]",Guides,guidesVisible_},
                 {L"切换机器人模型",Skin,obj_},{L"抬起右臂",Wave,arm_!=0},
                 {L"人物越肩追兔  [1]",RabbitView,lens_.view==View::Rabbit},{L"正视 / 侧视 / 顶视",Front,lens_.view>=View::Front&&lens_.view<=View::Top},
                 {L"自由相机",Free,lens_.view==View::Free},{L"偏肩跟随镜头  [6]",Follow,lens_.view==View::Follow},
@@ -342,7 +365,8 @@ class App {
         case Chase:turn_=0;motion_.setMode(Mode::Chase);paused_=false;break;
         case Skin:if(loaded_) obj_=!obj_;break;
         case Wave:arm_=arm_==0?.95f:0;break;
-        case Path:path_=!path_;break;
+        case Path:path_=!path_;forecast_.invalidate();break;
+        case PatrolRoute:patrolRouteVisible_=!patrolRouteVisible_;break;
         case Guides:guidesVisible_=!guidesVisible_;break;
         case Nav:navVisible_=!navVisible_;break;
         case RobotSlower:case RobotFaster:motion_.adjustSpeed(Mover::Robot,cmd==RobotSlower?-1:1);break;
@@ -462,14 +486,14 @@ class App {
             panel(m,pad,h-pad-31*s,std::min(float(w)-2*pad,552*s),31*s,bg);
             renderer_.label(m,pad+10*s,h-pad-25*s,14.f*s,paper,hint);
         }
-        if(path_&&!inspection()){
+        if((path_||patrolRouteVisible_)&&!inspection()){
             float y=h-pad-57*s;
-            panel(m,pad,y,254*s,22*s,bg);
-            renderer_.label(m,pad+9*s,y+2*s,13*s,patrolInk,L"虚线：机器人预设巡逻");
-            renderer_.label(m,pad+144*s,y+2*s,13*s,rabbitInk,L"实线：兔子足迹");
+            panel(m,pad,y,(path_&&patrolRouteVisible_?385.f:path_?256.f:137.f)*s,22*s,bg);
+            if(path_)renderer_.label(m,pad+9*s,y+2*s,13*s,rabbitInk,L"兔子  实线：已走过  /  虚线：预测未来 4 秒");
+            if(patrolRouteVisible_)renderer_.label(m,pad+(path_?262:9)*s,y+2*s,13*s,patrolInk,L"机器人：预设巡逻");
         }
         if(navVisible_&&!inspection()){
-            float y=h-pad-(path_?103:79)*s;
+            float y=h-pad-(path_||patrolRouteVisible_?103:79)*s;
             const auto& f=motion_.follower;
             std::wstring title=L"黄色：追赶导航   ";
             if(motion_.mode!=Mode::Chase)title+=L"按 C 开始追赶";
@@ -522,6 +546,7 @@ class App {
         case GLFW_KEY_SPACE:action(Patrol);break; case GLFW_KEY_C:action(Chase);break;
         case GLFW_KEY_O:action(Skin);break;case GLFW_KEY_F:action(Wave);break;
         case GLFW_KEY_B:action(Path);break;case GLFW_KEY_G:action(Guides);break;case GLFW_KEY_V:action(Nav);break;
+        case GLFW_KEY_Y:action(PatrolRoute);break;
         case GLFW_KEY_J:action(RobotSlower);break;case GLFW_KEY_K:action(RobotFaster);break;
         case GLFW_KEY_U:action(RabbitSlower);break;case GLFW_KEY_I:action(RabbitFaster);break;
         case GLFW_KEY_LEFT_BRACKET:action(DepthDown);break;case GLFW_KEY_RIGHT_BRACKET:action(DepthUp);break;
@@ -538,7 +563,7 @@ public:
     App(GLFWwindow* window,const Options& o,const fs::path& path):w_(window),motion_(world_,solids_,o.rabbitSeed),lens_(o.view),daylight_(o.night),depth_(o.depth),
         obj_(o.obj),path_(o.path),menu_(o.menu),hudVisible_(o.hud),light_(o.light),texture_(o.texture),arm_(o.arm) {
         std::string error;
-        navVisible_=o.nav;
+        navVisible_=o.nav;patrolRouteVisible_=o.patrolRoute;
         if(o.freePose){
             freePos_=(*o.freePose)[0];Vec3 look=normalize((*o.freePose)[1]-freePos_);
             freeYaw_=std::atan2(look.x,look.z);freePitch_=std::clamp(std::asin(look.y),-1.44f,1.44f);
@@ -685,6 +710,7 @@ public:
             glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDepthMask(GL_FALSE);
             renderer_.draw(shadow_,2);glDepthMask(GL_TRUE);glDisable(GL_BLEND);
         }
+        if(patrolRouteVisible_&&!inspect)renderer_.draw(route_,1);
         if(path_&&!inspect)drawPaths();
         if(navVisible_&&!inspect)drawNavigation();
         if(guidesVisible_&&!inspect){renderer_.draw(guides_,1,GL_LINES);renderer_.draw(points_,1);}
