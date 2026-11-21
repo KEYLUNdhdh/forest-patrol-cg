@@ -13,9 +13,11 @@ struct OrbitInput {
     bool shoulder=false;
 };
 class Composition {
-    bool ready_=false;
+    bool ready_=false,wasRabbit_=false;
     float heading_=0, pitch_=0, distance_=0;
+    float sightYaw_=0,sightPitch_=0;
     Framing frame_;
+    void trackOverShoulder(const CameraSubjects&,const OrbitInput&,float aspect,float dt);
 public:
     void reset(){ready_=false;}
     float heading() const {return heading_;}

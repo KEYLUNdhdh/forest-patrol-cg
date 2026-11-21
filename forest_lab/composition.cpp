@@ -37,22 +37,78 @@ float compositionFarPlane(const Framing& frame,const CameraSubjects& subjects,bo
                              length(subjects.rabbitFeet-frame.eye)+2.f;
     return std::max(95.f,far)+1.f;
 }
+void Composition::trackOverShoulder(const CameraSubjects& s,const OrbitInput& input,float aspect,float dt){
+    // Physical boom and optical target are separate: the boom travels with the
+    // player's shoulder; the rabbit can turn the view but cannot lengthen it.
+    const Vec3 bodyRight=axes(s.robotYaw+pi,0).right;
+    const Vec3 socket=s.robotFeet+Vec3{0,1.33f*s.scale,0}+bodyRight*(.26f*s.scale);
+    const float rear=s.robotYaw+pi;
+    const float preferred=input.userHeading?input.heading:rear;
+    if(ready_&&!wasRabbit_){
+        const Vec3 oldView=normalize(frame_.look-frame_.eye);
+        sightYaw_=std::atan2(oldView.x,oldView.z);
+        sightPitch_=std::asin(std::clamp(oldView.y,-1.f,1.f));
+    }
+    heading_=ready_?stepAngle(heading_,preferred,dt,1.8f):preferred;
+    const float elevation=std::clamp(input.elevation,.05f,1.25f);
+    pitch_=ready_?stepAngle(pitch_,elevation,dt,1.2f):elevation;
+    const auto rig=axes(heading_,pitch_);
+    const float boom=std::max(1.85f*s.scale,input.distance*.40f);
+    // Scale the lateral offset for portrait and very tight manual zooms.
+    const float offset=std::min(1.12f*s.scale,.60f*boom*halfFovTangent(aspect)*aspect);
+    const Vec3 eyeGoal=socket+rig.back*boom+rig.right*offset;
+    const float follow=ready_?-std::expm1(-12.f*dt):1.f;
+    frame_.eye+=(eyeGoal-frame_.eye)*follow;
+    Vec3 aim=s.rabbitFeet+Vec3{0,.40f,0};
+    // Suppress the hop cycle, not horizontal turns along the trail.
+    aim.y=.42f+.12f*s.rabbitFeet.y;
+    Vec3 ray=aim-frame_.eye;
+    if(length(ray)<.01f)ray=-rig.back;
+    const Vec3 torso=s.robotFeet+Vec3{0,1.32f*s.scale,0}-frame_.eye;
+    const float torsoYaw=std::atan2(torso.x,torso.z);
+    const float torsoTilt=std::atan2(torso.y,std::hypot(torso.x,torso.z));
+    // Pan within the composition that still leaves the player's shoulder in
+    // the foreground. Behind the player, gently hold the last side of the pan
+    // rather than jumping between +/-pi until the rabbit returns in front.
+    const float limit=std::atan(halfFovTangent(aspect)*aspect*.81f);
+    float delta=std::remainder(std::atan2(ray.x,ray.z)-torsoYaw,2*pi);
+    if(ready_&&std::abs(delta)>2.55f){
+        const float old=std::remainder(sightYaw_-torsoYaw,2*pi);
+        if(std::abs(old)>.04f)delta=std::copysign(std::abs(delta),old);
+    }
+    const float yaw=torsoYaw+std::clamp(delta,-limit,limit);
+    const float vertical=std::atan(halfFovTangent(aspect)*.67f);
+    const float tilt=std::clamp(std::atan2(ray.y,std::max(.001f,std::hypot(ray.x,ray.z))),
+                                torsoTilt-vertical,torsoTilt+vertical);
+    auto aimAngle=[&](float from,float to){
+        const float delta=std::remainder(to-from,2*pi);
+        return ready_?from+std::clamp(delta*(-std::expm1(-9.f*dt)),-3.4f*dt,3.4f*dt):to;
+    };
+    sightYaw_=aimAngle(sightYaw_,yaw);
+    sightPitch_=aimAngle(sightPitch_,tilt);
+    const Vec3 sight=axes(sightYaw_,std::clamp(sightPitch_,-1.52f,1.52f)).back;
+    frame_.look=frame_.eye+sight*boom;
+    ready_=wasRabbit_=true;
+}
 void Composition::update(const CameraSubjects& subjects,const OrbitInput& user,float aspect,float dt){
     if(aspect<=0)return;
     dt=std::clamp(dt,0.f,.1f);
+    if(!user.shoulder){trackOverShoulder(subjects,user,aspect,dt);return;}
+    if(ready_&&wasRabbit_){
+        const Vec3 off=frame_.eye-frame_.look;
+        distance_=length(off);heading_=std::atan2(off.x,off.z);
+        pitch_=std::asin(std::clamp(off.y/std::max(distance_,.001f),-1.f,1.f));
+    }
+    wasRabbit_=false;
     const float scale=subjects.scale;
-    const Bounds tracked=user.shoulder?
-        Bounds{subjects.robotFeet+Vec3{0,scale,0},{.69f*scale,1.07f*scale,.69f*scale}}:
-        Bounds{subjects.rabbitFeet+Vec3{0,.40f,0},{.55f,.45f,.55f}};
-    const float facing=user.shoulder?subjects.robotYaw:subjects.rabbitYaw;
+    const Bounds tracked{subjects.robotFeet+Vec3{0,scale,0},{.69f*scale,1.07f*scale,.69f*scale}};
+    const float facing=subjects.robotYaw;
     const Vec3 forward{std::sin(facing),0,std::cos(facing)};
-    const float preferred=user.userHeading?user.heading:facing-(user.shoulder?2.22f:1.76f);
-    Vec3 target=tracked.center+forward*(user.shoulder?.85f*scale:.50f);
-    // Keep the rabbit's hopping arc visible without bouncing the horizon.
-    if(!user.shoulder)target.y=.50f;
+    const float preferred=user.userHeading?user.heading:facing-2.22f;
+    const Vec3 target=tracked.center+forward*(.85f*scale);
     const float alpha=ready_?-std::expm1(-7.f*dt):1.f;
     frame_.look+=(target-frame_.look)*alpha;
-    const float baseDistance=std::max(user.shoulder?2.7f:1.9f,user.distance*(user.shoulder?1.f:.58f));
+    const float baseDistance=std::max(2.7f,user.distance);
     auto requiredFit=[&](const ShotAxis& axis,float x,float y){
         return fit(tracked,frame_.look,axis,aspect,x,y);
     };

@@ -26,7 +26,7 @@ namespace {
 using namespace fl;
 namespace fs=std::filesystem;
 
-constexpr const wchar_t* viewNames[]={L"兔子追随镜头",L"正交正视图",L"正交侧视图",L"正交顶视图",L"自由相机",L"机器人偏肩镜头",L"上帝视角"};
+constexpr const wchar_t* viewNames[]={L"人物越肩 · 追踪兔子",L"正交正视图",L"正交侧视图",L"正交顶视图",L"自由相机",L"机器人偏肩镜头",L"上帝视角"};
 
 struct Options {
     int width=1200,height=750,depth=3;
@@ -239,7 +239,7 @@ class App {
     std::vector<Button> buttons() const {
         return {{L"手动控制",Manual,motion_.mode==Mode::Manual},{L"自动巡逻",Patrol,motion_.mode==Mode::Patrol},
                 {L"追赶兔子",Chase,motion_.mode==Mode::Chase},{L"切换机器人模型",Skin,obj_},{L"抬起右臂",Wave,arm_!=0},{L"贝塞尔轨迹",Path,path_},
-                {L"追随兔子  [1]",RabbitView,lens_.view==View::Rabbit},{L"正视 / 侧视 / 顶视",Front,lens_.view>=View::Front&&lens_.view<=View::Top},
+                {L"人物越肩追兔  [1]",RabbitView,lens_.view==View::Rabbit},{L"正视 / 侧视 / 顶视",Front,lens_.view>=View::Front&&lens_.view<=View::Top},
                 {L"自由相机",Free,lens_.view==View::Free},{L"偏肩跟随镜头  [6]",Follow,lens_.view==View::Follow},
                 {L"上帝视角  [7]",Overview,lens_.view==View::Overview},
                 {daylight_.nightTarget()?L"切换到白天  [N]":L"切换到夜间  [N]",TimeSwitch},
@@ -459,7 +459,7 @@ public:
         frameActors(dt);
         if(!inspection()){
             const auto c=camera();
-            const auto target=lens_.view==View::Follow?SightTargets::Robot:lens_.view==View::Rabbit?SightTargets::Rabbit:SightTargets::Both;
+            const auto target=lens_.view==View::Follow?SightTargets::Robot:SightTargets::Both;
             if(!c.ortho)fade_.update(terrain_,trees_,{c.eye,c.look},subjects(),dt,target);
         }
     }
