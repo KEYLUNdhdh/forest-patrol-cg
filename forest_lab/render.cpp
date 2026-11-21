@@ -15,8 +15,16 @@ layout(location=1) in vec3 n;
 layout(location=2) in vec3 c;
 layout(location=3) in vec3 material;
 uniform mat4 vp;
+uniform int style;
 out vec3 world,normal,color,mat;
-void main(){world=p; normal=n; color=c; mat=material; gl_Position=vp*vec4(p,1);}
+void main(){
+    world=p; normal=n; color=c; mat=material;
+    if(style==4){
+        vec4 farPoint=inverse(vp)*vec4(p.xy,1,1);
+        world=farPoint.xyz/farPoint.w;
+        gl_Position=vec4(p.xy,0.99999,1);
+    }else gl_Position=vp*vec4(p,1);
+}
 )GLSL";
 const char* frag=R"GLSL(#version 330 core
 in vec3 world,normal,color,mat;
@@ -26,23 +34,42 @@ uniform int style;
 uniform sampler2D detail;
 uniform sampler2D uiFont;
 out vec4 outColor;
+const vec3 haze=vec3(.82,.845,.765);
+const vec3 sunlight=vec3(-.54,.74,-.40);
+float hash2(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+float meadowNoise(vec2 p) {
+    vec2 i=floor(p),t=fract(p); t=t*t*(3.-2.*t);
+    return mix(mix(hash2(i),hash2(i+vec2(1,0)),t.x),
+               mix(hash2(i+vec2(0,1)),hash2(i+1.),t.x),t.y);
+}
 void main(){
     if(style==1){outColor=vec4(color,1);return;}
     if(style==2){outColor=vec4(color,mat.z);return;}
     if(style==3){outColor=vec4(color,mat.z>0.5?texture(uiFont,mat.xy).r:1.0);return;}
+    if(style==4){
+        vec3 ray=normalize(world-eye);
+        vec3 sky=mix(haze,vec3(.42,.68,.76),smoothstep(-.035,.52,ray.y));
+        float glow=pow(max(dot(ray,normalize(vec3(-.65,.21,-.73))),0.),8.);
+        outColor=vec4(mix(sky,vec3(.99,.88,.65),.50*glow),1);return;
+    }
+    if(mat.z<-.5){outColor=vec4(color,1);return;}
     vec3 base=color;
-    if(useTexture && mat.z>0.5) base*=mix(0.70,1.20,texture(detail,mat.xy).r);
+    if(useTexture && mat.z>0.5) base*=mix(.83,1.08,texture(detail,mat.xy).r);
     vec3 result=base;
     if(lighting) {
         vec3 N=normalize(normal);
-        vec3 L=normalize(vec3(-0.55,0.82,-0.30));
+        vec3 L=normalize(sunlight);
         float sun=max(dot(N,L),0);
-        vec3 ambient=mix(vec3(0.43,0.44,0.40),vec3(0.63,0.70,0.74),N.y*0.5+0.5);
-        float spec=pow(max(dot(N,normalize(L+normalize(eye-world))),0),25);
-        result=base*(ambient+sun*vec3(0.53,0.47,0.34))+0.055*spec*sun;
+        vec3 ambient=mix(vec3(.48,.50,.51),vec3(.67,.73,.76),N.y*.5+.5);
+        float spec=pow(max(dot(N,normalize(L+normalize(eye-world))),0),32);
+        result=base*(ambient+sun*vec3(.58,.49,.36))+.023*spec*sun;
+        if(mat.z>.5) {
+            float pools=meadowNoise(world.xz*.19)+.32*meadowNoise(world.xz*.68);
+            result*=mix(vec3(.84,.90,.91),vec3(1.09,1.06,.98),smoothstep(.30,.98,pools));
+        }
     }
-    float fog=smoothstep(12.0,52.0,length(eye-world));
-    outColor=vec4(mix(result,vec3(0.57,0.71,0.65),fog*0.82),1);
+    float fog=smoothstep(9.0,49.0,length(eye-world));
+    outColor=vec4(mix(result,vec3(.66,.77,.70),fog*.86),1);
 }
 )GLSL";
 

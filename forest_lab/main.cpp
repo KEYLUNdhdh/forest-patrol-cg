@@ -5,6 +5,7 @@
 #endif
 #include "forest.hpp"
 #include "motion.hpp"
+#include "composition.hpp"
 #include "render.hpp"
 #include "robot.hpp"
 #include <GLFW/glfw3.h>
@@ -22,7 +23,7 @@ namespace {
 using namespace fl;
 namespace fs=std::filesystem;
 enum class View { Scene, Front, Side, Top, Free, Follow };
-constexpr const wchar_t* viewNames[]={L"透视视图",L"正交正视图",L"正交侧视图",L"正交顶视图",L"自由相机",L"跟随相机"};
+constexpr const wchar_t* viewNames[]={L"动态斜侧镜头",L"正交正视图",L"正交侧视图",L"正交顶视图",L"自由相机",L"偏肩跟随镜头"};
 
 struct Options {
     int width=1200,height=750,depth=3;
@@ -125,7 +126,7 @@ struct Window {
 class App {
     GLFWwindow* w_;
     Renderer renderer_;
-    Buffer forest_,actors_,shadow_,route_,guides_,points_,hud_;
+    Buffer forest_,sky_,actors_,shadow_,route_,guides_,points_,hud_;
     Mesh terrain_;
     std::vector<TreeRange> trees_;
     Robot robot_;
@@ -135,7 +136,10 @@ class App {
     bool obj_,path_,menu_,hudVisible_,light_,texture_,paused_=false,loaded_=false;
     bool dragging_=false;
     double mouseX_=0,mouseY_=0;
-    float orbit_=1.26f,elevation_=0.29f,zoom_=6.6f,actorScale_=1,turn_=0,arm_=0;
+    Composition composition_;
+    bool userHeading_=false;
+    static constexpr float openingOrbit=.86f, openingElevation=.23f, openingDistance=7.35f;
+    float orbit_=openingOrbit,elevation_=openingElevation,zoom_=openingDistance,actorScale_=1,turn_=0,arm_=0;
     Vec3 freePos_={-3.5f,3.1f,-10.0f};
     float freeYaw_=-0.58f,freePitch_=-0.19f;
     std::wstring assetNotice_;
@@ -161,21 +165,15 @@ class App {
             auto dir=yawDir(freeYaw_)*std::cos(freePitch_)+Vec3{0,std::sin(freePitch_),0};
             return {freePos_,freePos_+dir,{0,1,0},false,0};
         }
-        if(view_==View::Follow) {
-            const Vec3 ahead=yawDir(a.yaw);
-            const Vec3 offset=yawDir(a.yaw+pi/2)*2.10f;
-            const Vec3 eye=p+Vec3{0,2.3f,0}-ahead*zoom_*.68f+offset;
-            return {clearCamera(terrain_,trees_,p,eye),p+ahead*2.05f,{0,1,0},false,0};
-        }
-        const Vec3 horizontal=yawDir(orbit_);
-        Vec3 focus=p;
-        if(motion_.mode!=Mode::Manual) {
-            Vec3 gap=motion_.rabbit.position-a.position;
-            gap.y=0;
-            focus+=normalize(gap)*std::min(.82f,.24f*length(gap));
-        }
-        const Vec3 eye=p+horizontal*(zoom_*std::cos(elevation_))+Vec3{0,zoom_*std::sin(elevation_),0};
-        return {clearCamera(terrain_,trees_,focus,eye),focus,{0,1,0},false,0};
+        const auto& frame=composition_.frame();
+        return {frame.eye,frame.look,{0,1,0},false,0};
+    }
+    void frameActors(float dt) {
+        const bool shoulder=view_==View::Follow;
+        if(view_!=View::Scene&&!shoulder)return;
+        int w,h;glfwGetFramebufferSize(w_,&w,&h);
+        if(w>0&&h>0)composition_.update(motion_,actorScale_,{zoom_,shoulder?.34f:elevation_,orbit_,userHeading_&&!shoulder,shoulder},
+                                        float(w)/h,dt,terrain_,trees_);
     }
     void rebuildForest() {
         terrain_=buildForest(motion_.path.samples(),depth_,2026,&trees_);
@@ -207,8 +205,8 @@ class App {
     std::vector<Button> buttons() const {
         return {{L"手动控制",Manual,motion_.mode==Mode::Manual},{L"自动巡逻",Patrol,motion_.mode==Mode::Patrol},
                 {L"追赶兔子",Chase,motion_.mode==Mode::Chase},{L"切换机器人模型",Skin,obj_},{L"抬起右臂",Wave,arm_!=0},{L"贝塞尔轨迹",Path,path_},
-                {L"透视视图",Perspective,view_==View::Scene},{L"正视 / 侧视 / 顶视",Front,view_>=View::Front&&view_<=View::Top},
-                {L"自由相机",Free,view_==View::Free},{L"跟随相机",Follow,view_==View::Follow},
+                {L"动态斜侧镜头  [1]",Perspective,view_==View::Scene},{L"正视 / 侧视 / 顶视",Front,view_>=View::Front&&view_<=View::Top},
+                {L"自由相机",Free,view_==View::Free},{L"偏肩跟随镜头  [6]",Follow,view_==View::Follow},
                 {L"减少植物分枝",DepthDown},{L"增加植物分枝",DepthUp},{L"光照",Light,light_},{L"地面纹理",Texture,texture_},
                 {paused_?L"继续":L"暂停",Pause,paused_},{L"复位场景",Reset},{L"退出",Quit}};
     }
@@ -228,14 +226,18 @@ class App {
         case Quit:glfwSetWindowShouldClose(w_,GLFW_TRUE);break;
         case Reset:
             motion_.reset();motion_.setMode(Mode::Patrol);
-            orbit_=1.26f;elevation_=.29f;zoom_=6.6f;actorScale_=1;turn_=arm_=0;paused_=false;
-            view_=View::Scene;break;
-        case Perspective:view_=View::Scene;break;
+            orbit_=openingOrbit;elevation_=openingElevation;zoom_=openingDistance;actorScale_=1;turn_=arm_=0;paused_=false;
+            userHeading_=false;composition_.reset();view_=View::Scene;frameActors(0);break;
+        case Perspective:
+            if(view_!=View::Scene&&view_!=View::Follow)composition_.reset();
+            userHeading_=false;view_=View::Scene;frameActors(0);break;
         case Front:
             view_=view_==View::Front?View::Side:view_==View::Side?View::Top:View::Front;break;
         case Side:view_=View::Side;break;
         case Top:view_=View::Top;break;
-        case Follow:view_=View::Follow;break;
+        case Follow:
+            if(view_!=View::Scene&&view_!=View::Follow)composition_.reset();
+            view_=View::Follow;frameActors(0);break;
         case Free:{
             if(view_!=View::Free) {
                 auto c=camera();auto f=normalize(c.look-c.eye);freePos_=c.eye;
@@ -345,7 +347,9 @@ public:
             assetNotice_=L"未找到 OBJ，将显示方块模型";
             std::cerr<<"OBJ unavailable; block robot remains active: "<<error<<'\n';
         } else std::cerr<<"Robot OBJ loaded: "<<path<<'\n';
-        motion_.setMode(o.mode);rebuildForest();buildOverlay();
+        motion_.setMode(o.mode);rebuildForest();buildOverlay();frameActors(0);
+        Mesh sky;sky.tri({-1,-1,0},{3,-1,0},{-1,3,0},{1,1,1});
+        sky_.upload(sky,GL_STATIC_DRAW);
         glfwSetWindowUserPointer(w_,this);
         glfwSetKeyCallback(w_,[](GLFWwindow* p,int key,int,int op,int){
             if(op==GLFW_PRESS)static_cast<App*>(glfwGetWindowUserPointer(p))->onKey(key);
@@ -365,7 +369,9 @@ public:
             a.mouseX_=x;a.mouseY_=y;
             if(a.view_==View::Free){a.freeYaw_-=dx;a.freePitch_=std::clamp(a.freePitch_-dy,-1.44f,1.44f);}
             else{
-                if(a.view_!=View::Scene){const auto c=a.camera();const Vec3 p2=a.motion_.robot.position;const Vec3 off=c.eye-p2;a.orbit_=std::atan2(off.x,off.z);a.view_=View::Scene;}
+                if(a.view_!=View::Scene){const auto c=a.camera();const Vec3 off=normalize(c.eye-c.look);a.orbit_=std::atan2(off.x,off.z);a.elevation_=std::asin(std::clamp(off.y,-1.f,1.f));a.view_=View::Scene;a.composition_.reset();}
+                else if(!a.userHeading_){a.orbit_=a.composition_.heading();a.elevation_=a.composition_.pitch();}
+                a.userHeading_=true;
                 a.orbit_+=dx;a.elevation_=std::clamp(a.elevation_+dy,.05f,1.49f);
             }
         });
@@ -403,6 +409,7 @@ public:
             }
         }
         if(!paused_)motion_.update(dt,input);
+        frameActors(dt);
     }
     void draw(int w,int h) {
         if(w<=0||h<=0)return;
@@ -414,9 +421,14 @@ public:
         const auto c=camera();const float aspect=float(w)/h;
         const float extent=c.extent/std::min(1.f,aspect);
         const auto projection=c.ortho?orthographic(extent*aspect,extent,.04f,95.f):
-            perspective(2*std::atan(std::tan(.42f)/std::min(1.f,aspect)),aspect,.04f,95.f);
+            perspective(2*std::atan(halfFovTangent(aspect)),aspect,.04f,95.f);
         renderer_.begin(projection*lookAt(c.eye,c.look,c.up),c.eye,light_,texture_);
-        if(!inspect)renderer_.draw(forest_);
+        if(!inspect){
+            if(!c.ortho) {
+                glDepthMask(GL_FALSE);renderer_.draw(sky_,4);glDepthMask(GL_TRUE);
+            }
+            renderer_.draw(forest_);
+        }
         Mesh shadow;
         const auto& a=motion_.robot;const auto& rabbit=motion_.rabbit;
         blob(shadow,a.position,.79f*actorScale_,.64f*actorScale_,.45f);

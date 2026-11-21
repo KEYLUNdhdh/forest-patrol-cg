@@ -1,5 +1,5 @@
 add_library(forest_motion STATIC motion.cpp)
-add_executable(forest_lab main.cpp render.cpp forest.cpp robot.cpp)
+add_executable(forest_lab main.cpp render.cpp forest.cpp robot.cpp composition.cpp)
 target_compile_features(forest_lab PRIVATE cxx_std_17)
 target_compile_definitions(forest_lab PRIVATE GLFW_INCLUDE_NONE NOMINMAX)
 target_link_libraries(forest_lab PRIVATE forest_motion glad glfw opengl32 gdi32)
@@ -14,6 +14,9 @@ add_custom_target(forest_assets
 add_dependencies(forest_lab forest_assets)
 
 if(BUILD_TESTING)
+    add_executable(forest_composition_tests composition_tests.cpp composition.cpp forest.cpp)
+    target_link_libraries(forest_composition_tests PRIVATE forest_motion)
+    add_test(NAME forest_composition COMMAND forest_composition_tests)
     add_executable(forest_motion_tests motion_tests.cpp)
     target_link_libraries(forest_motion_tests PRIVATE forest_motion)
     add_test(NAME forest_motion COMMAND forest_motion_tests)
