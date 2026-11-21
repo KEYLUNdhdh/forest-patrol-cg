@@ -32,10 +32,10 @@ float fit(const Bounds& bounds,Vec3 focus,const ShotAxis& basis,float aspect,flo
 }
 
 }
-float compositionFarPlane(const Framing& frame,const CameraSubjects& subjects){
+float compositionFarPlane(const Framing& frame,const CameraSubjects& subjects,bool includeRabbit){
     // Bounding spheres beyond the two feet cover the models even at steep pitch.
-    return std::max({95.f,length(subjects.robotFeet-frame.eye)+3.f*subjects.scale,
-                     length(subjects.rabbitFeet-frame.eye)+2.f})+1.f;
+    const float far=std::max(95.f,length(subjects.robotFeet-frame.eye)+3.f*subjects.scale);
+    return (includeRabbit?std::max(far,length(subjects.rabbitFeet-frame.eye)+2.f):far)+1.f;
 }
 void Composition::update(const CameraSubjects& subjects,const OrbitInput& user,float aspect,float dt){
     if(aspect<=0)return;
@@ -51,18 +51,19 @@ void Composition::update(const CameraSubjects& subjects,const OrbitInput& user,f
     // travel direction so passing the rabbit cannot flip the camera by 180 deg.
     Vec3 chord=separation>.05f?gap/separation:forward;
     if(dot(chord,forward)<0)chord=-chord;
-    const Vec3 direction=normalize(forward+chord*(std::clamp(separation/3.f,0.f,1.f)*std::abs(dot(chord,forward))));
+    const Vec3 direction=user.shoulder?forward:normalize(forward+chord*(std::clamp(separation/3.f,0.f,1.f)*std::abs(dot(chord,forward))));
     const float preferred=user.userHeading?user.heading:
                           std::atan2(direction.x,direction.z)-(user.shoulder?2.22f:pi*.33f);
-    const Vec3 target=robot.center+gap*.43f+Vec3{0,-.12f,0};
+    const Vec3 target=user.shoulder?robot.center+forward*(.85f*scale):robot.center+gap*.43f+Vec3{0,-.12f,0};
     const float alpha=ready_?-std::expm1(-7.f*dt):1.f;
     frame_.look+=(target-frame_.look)*alpha;
-    const float baseDistance=std::max(2.7f,user.distance+std::min(separation,8.f)*.22f-.75f);
-    auto bothFit=[&](const ShotAxis& axis,float x,float y){
-        return std::max(fit(robot,frame_.look,axis,aspect,x,y),fit(rabbit,frame_.look,axis,aspect,x,y));
+    const float baseDistance=std::max(2.7f,user.distance+(user.shoulder?0.f:std::min(separation,8.f)*.22f-.75f));
+    auto requiredFit=[&](const ShotAxis& axis,float x,float y){
+        const float primary=fit(robot,frame_.look,axis,aspect,x,y);
+        return user.shoulder?primary:std::max(primary,fit(rabbit,frame_.look,axis,aspect,x,y));
     };
     auto range=[&](const ShotAxis& axis){
-        return std::max(baseDistance,bothFit(axis,.78f,.71f));
+        return std::max(baseDistance,requiredFit(axis,.78f,.71f));
     };
     const float yawGoal=preferred, pitchGoal=std::clamp(user.elevation,.05f,1.48f);
     heading_=ready_?stepAngle(heading_,yawGoal,dt,1.9f):yawGoal;
@@ -72,7 +73,7 @@ void Composition::update(const CameraSubjects& subjects,const OrbitInput& user,f
     const float response=ideal>distance_?7.f:3.f;
     distance_=ready_?distance_+(ideal-distance_)*(-std::expm1(-response*dt)):ideal;
     // Only the viewport fit may override the smoothed distance.
-    distance_=std::max(distance_,bothFit(basis,.95f,.94f));
+    distance_=std::max(distance_,requiredFit(basis,.95f,.94f));
     frame_.eye=frame_.look+basis.back*distance_;
     ready_=true;
 }

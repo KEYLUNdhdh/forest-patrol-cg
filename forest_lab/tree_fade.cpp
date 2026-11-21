@@ -32,7 +32,7 @@ bool blocks(const Mesh& m,const TreeRange& box,Vec3 eye,const std::array<Sight,1
     return false;
 }
 }
-void TreeFade::update(const Mesh& mesh,const std::vector<TreeRange>& trees,const Framing& f,const CameraSubjects& s,float dt){
+void TreeFade::update(const Mesh& mesh,const std::vector<TreeRange>& trees,const Framing& f,const CameraSubjects& s,float dt,bool includeRabbit){
     if(states.size()!=trees.size())reset(trees.size());
     const Vec3 forward=normalize(f.look-f.eye);
     Vec3 side=normalize(cross(forward,{0,1,0}));
@@ -47,7 +47,8 @@ void TreeFade::update(const Mesh& mesh,const std::vector<TreeRange>& trees,const
         sample(k+2,feet+Vec3{0,height*.18f,0});
         sample(k+3,mid+side*radius);sample(k+4,mid-side*radius);
     };
-    actor(0,s.robotFeet,1.95f*s.scale,.40f*s.scale);actor(5,s.rabbitFeet,.74f,.23f);
+    actor(0,s.robotFeet,1.95f*s.scale,.40f*s.scale);
+    if(includeRabbit)actor(5,s.rabbitFeet,.74f,.23f);
     dt=std::max(0.f,dt);
     for(std::size_t i=0;i<trees.size();++i){
         auto& state=states[i];

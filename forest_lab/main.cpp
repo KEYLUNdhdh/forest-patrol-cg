@@ -437,7 +437,7 @@ public:
         frameActors(dt);
         if(!inspection()){
             const auto c=camera();
-            if(!c.ortho)fade_.update(terrain_,trees_,{c.eye,c.look},subjects(),dt);
+            if(!c.ortho)fade_.update(terrain_,trees_,{c.eye,c.look},subjects(),dt,lens_.view!=View::Follow);
         }
     }
     void draw(int w,int h,bool opaqueReference=false) {
@@ -451,7 +451,7 @@ public:
         const float extent=c.extent/std::min(1.f,aspect);
         const auto projection=c.ortho?orthographic(extent*aspect,extent,.04f,95.f):
             perspective(2*std::atan(halfFovTangent(aspect)),aspect,.04f,
-                        dynamicLens()?compositionFarPlane(composition_.frame(),subjects()):95.f);
+                        dynamicLens()?compositionFarPlane(composition_.frame(),subjects(),lens_.view!=View::Follow):95.f);
         renderer_.begin(projection*lookAt(c.eye,c.look,c.up),c.eye,light_,texture_);
         if(!inspect){
             if(!c.ortho) {

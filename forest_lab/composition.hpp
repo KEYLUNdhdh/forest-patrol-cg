@@ -25,5 +25,5 @@ public:
 };
 // Shared by the screen-space fit and the actual perspective projection.
 inline float halfFovTangent(float aspect){return std::tan(.42f)/std::min(1.f,aspect);}
-float compositionFarPlane(const Framing&,const CameraSubjects&);
+float compositionFarPlane(const Framing&,const CameraSubjects&,bool includeRabbit);
 }

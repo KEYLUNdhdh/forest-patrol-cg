@@ -8,6 +8,6 @@ struct TreeFade {
     struct State { float opacity=1.f, hold=0.f; bool blocked=false; };
     std::vector<State> states;
     void reset(std::size_t n){states.assign(n,{});}
-    void update(const Mesh&,const std::vector<TreeRange>&,const Framing&,const CameraSubjects&,float dt);
+    void update(const Mesh&,const std::vector<TreeRange>&,const Framing&,const CameraSubjects&,float dt,bool includeRabbit);
 };
 }

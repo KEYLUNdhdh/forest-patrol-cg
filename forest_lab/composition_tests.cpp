@@ -28,12 +28,12 @@ void drive(const Mesh& terrain,const std::vector<TreeRange>& trees,float aspect,
         camera.update(poses(m),orbit,aspect,1.f/60);
         const auto& f=camera.frame();
         if(i)step=std::max(step,length(f.eye-prev.eye));
-        for(int actor=0;actor<2;++actor){
+        for(int actor=0;actor<(shoulder?1:2);++actor){
             Vec3 center=actor?m.rabbit.position+Vec3{0,.40f,0}:m.robot.position+Vec3{0,1,0};
             Vec3 half=actor?Vec3{.55f,.45f,.55f}:Vec3{.69f,1.07f,.69f};
             worst=std::max(worst,ndcExtent(center,half,f,aspect));
         }
-        fade.update(terrain,trees,f,poses(m),1.f/60);
+        fade.update(terrain,trees,f,poses(m),1.f/60,!shoulder);
         bool any=false;
         for(std::size_t k=0;k<trees.size();++k){
             const auto& state=fade.states[k];any|=state.blocked;
@@ -66,7 +66,7 @@ void motionModeMustNotSelectSubjects(){
 }
 
 void checkPair(const CameraSubjects& s,const Framing& f,float aspect){
-    const float d=compositionFarPlane(f,s);
+    const float d=compositionFarPlane(f,s,true);
     for(auto box:{std::pair<Vec3,Vec3>{s.robotFeet+Vec3{0,s.scale,0},Vec3{.69f,1.07f,.69f}*s.scale},
                   std::pair<Vec3,Vec3>{s.rabbitFeet+Vec3{0,.4f,0},{.55f,.45f,.55f}}}){
         require(ndcExtent(box.first,box.second,f,aspect)<=.999f,"actor left viewport under manual input");
@@ -102,7 +102,9 @@ void manualJourney(float aspect){
         }
         auto p=poses(m);
         cam.update(p,lens.input(),aspect,1.f/60);
-        checkPair(p,cam.frame(),aspect);
+        if(lens.view==View::Follow)
+            require(ndcExtent(p.robotFeet+Vec3{0,1,0},{.69f,1.07f,.69f},cam.frame(),aspect)<1.f,"follow cropped robot");
+        else checkPair(p,cam.frame(),aspect);
     }
     require(travel>30&&maxGap>12&&maxGap-minAfter>3,"manual journey did not separate and approach");
     std::cout<<"manual aspect="<<aspect<<" maxGap="<<maxGap<<" laterGap="<<minAfter<<" travel="<<travel<<'\n';
@@ -126,7 +128,7 @@ void turnAndRecover(){
             "key 1 failed to restore heading based on the displayed pose");
 }
 void extremeSeparation(){
-    LensControls lens(View::Follow);Composition cam;CameraSubjects p{{},{},0,1};
+    LensControls lens(View::Scene);Composition cam;CameraSubjects p{{},{},0,1};
     lens.orbit(.6f,.1f,0,.3f);lens.scroll(500);
     float peak=0;
     for(int i=0;i<360;++i){
@@ -136,6 +138,30 @@ void extremeSeparation(){
         peak=std::max(peak,length(cam.frame().eye-cam.frame().look));
     }
     require(peak>100&&length(cam.frame().eye-cam.frame().look)<peak*.25f,"fit is capped or never settles back in");
+}
+
+void shoulderIgnoresRabbit(){
+    for(float aspect:{1.6f,.6f,3.125f}){
+        Composition near,far;LensControls lens(View::Follow);bool offscreen=false;
+        for(int i=0;i<240;++i){
+            float t=i/60.f;
+            CameraSubjects a{{t,0,std::sin(t)},{t+2,0,1},t,1},b=a;
+            b.rabbitFeet={t*90.f,0,50.f*std::cos(t)};
+            if(i==60){lens.orbit(.4f,-.1f,near.heading(),near.pitch());lens.scroll(3);}
+            near.update(a,lens.input(),aspect,1.f/60);
+            if(i==239){
+                const auto& n=near.frame();
+                b.rabbitFeet=a.robotFeet+normalize(cross(n.look-n.eye,{0,1,0}))*400.f;
+            }
+            far.update(b,lens.input(),aspect,1.f/60);
+            const auto& n=near.frame();const auto& f=far.frame();
+            require(length(n.eye-f.eye)<1e-5f&&length(n.look-f.look)<1e-5f,"rabbit influenced shoulder framing");
+            require(compositionFarPlane(n,a,false)==compositionFarPlane(f,b,false),"rabbit influenced shoulder depth");
+            offscreen|=ndcExtent(b.rabbitFeet+Vec3{0,.4f,0},{.55f,.45f,.55f},f,aspect)>1.f;
+            require(ndcExtent(b.robotFeet+Vec3{0,1,0},{.69f,1.07f,.69f},f,aspect)<1.f,"robot cropped");
+        }
+        require(offscreen,"remote rabbit never left shoulder frame");
+    }
 }
 
 void fadeSequence(){
@@ -160,7 +186,7 @@ void fadeSequence(){
         const float dt=1.f/hz;
         for(int i=1;i<=hz/5;++i){
             cam.update(actors,orbit,1.6f,dt);
-            fade.update(mesh,trees,cam.frame(),actors,dt);
+            fade.update(mesh,trees,cam.frame(),actors,dt,true);
             require(length(cam.frame().eye-view.eye)<.001f&&length(cam.frame().look-view.look)<.001f,"stationary camera moved");
             for(int k=0;k<5;++k){
                 const auto& st=fade.states[k];
@@ -171,10 +197,12 @@ void fadeSequence(){
         }
         const Framing away{view.eye,view.eye+(view.eye-view.look)};
         for(int i=1;i<=hz/2;++i){
-            fade.update(mesh,trees,away,actors,dt);
+            fade.update(mesh,trees,away,actors,dt,true);
             const float expected=std::min(1.f,.25f+.75f*std::max(0.f,i*dt-.035f)/.4f);
             require(!fade.states[0].blocked&&std::abs(fade.states[0].opacity-expected)<.0001f,"incorrect recovery");
         }
+        fade.update(mesh,trees,view,actors,dt,false);
+        require(!fade.states[0].blocked&&!fade.states[1].blocked&&fade.states[2].blocked,"follow faded a rabbit-only blocker or missed robot");
     }
 }
 }
@@ -188,7 +216,7 @@ int main() {
             drive(terrain,trees,aspect,Mode::Chase,420,true);
             manualJourney(aspect);
         }
-        fadeSequence();turnAndRecover();extremeSeparation();
+        fadeSequence();turnAndRecover();extremeSeparation();shoulderIgnoresRabbit();
         return 0;
     } catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }
