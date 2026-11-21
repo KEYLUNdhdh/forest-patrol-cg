@@ -1,0 +1,34 @@
+#pragma once
+#include "navigator.hpp"
+#include <random>
+namespace fl {
+enum class RabbitState { Wander, Alert, Flee, Recover, Caught };
+struct RabbitController {
+    std::mt19937 rng;
+    RabbitState state=RabbitState::Wander;
+    float heading=0,omega=0,intent=0,noiseTime=0,stateTime=0,speed=0;
+    void reset(unsigned seed);
+    Vec3 step(float dt,Vec3 at,Vec3 robot,const CollisionWorld&,bool guided,Vec3 guide);
+};
+struct RouteFollower {
+    PathResult route;
+    size_t next=0;
+    Vec3 goal{},lastSample{};
+    float age=0,stalled=0,progressTime=0;
+    unsigned plans=0,expanded=0;
+    const char* reason="none";
+    bool initialized=false;
+    void clear(){*this={};}
+    Vec3 steer(float dt,Vec3 at,Vec3 target,float radius,const CollisionWorld&,Navigator&);
+    bool waiting()const{return initialized&&!route.complete()&&next>=route.points.size();}
+};
+struct PatrolController {
+    int leg=0;
+    float metres=0;
+    bool joining=true;
+    Place joinNode=Place::Center,lastPlace=Place::Center;
+    int visits=0;
+    void enter(Vec3 at,const RoadGraph&,Navigator&,float radius);
+    Vec3 steer(float dt,Vec3 at,float r,const WorldMap&,const CollisionWorld&,Navigator&,RouteFollower&);
+};
+}

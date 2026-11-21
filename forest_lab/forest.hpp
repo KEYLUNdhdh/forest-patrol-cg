@@ -1,20 +1,15 @@
 #pragma once
-
-#include "geometry.hpp"
-#include <vector>
-
+#include "world.hpp"
 namespace fl {
-
-// closedPath contains samples on the ground plane in traversal order. It may
-// repeat its first sample at the end. Depth is clamped to [1, 4].
-struct TreeRange {std::size_t first, last; Vec3 min, max;};
+struct TreeRange {std::size_t first,last;Vec3 min,max;int id=-1;};
+struct ForestChunk {Mesh mesh;std::vector<TreeRange> trees;Vec3 lo{},hi{};};
+using Chunks=std::array<ForestChunk,64>;
 struct GroundShade {
-    static constexpr int side=512;
-    static constexpr float halfExtent=24.f;
-    std::vector<unsigned char> coverage;
+    static constexpr int tile=256,side=tile*WorldMap::chunksAcross,halfExtent=WorldMap::half;
+    std::vector<unsigned char> rg; // shadow and road coverage, shared seamless atlas
 };
-GroundShade bakeCanopyShade(const Mesh&,const std::vector<TreeRange>&);
-Mesh buildForest(const std::vector<Vec3>& closedPath, int depth, unsigned seed = 2026,
-                 std::vector<TreeRange>* treeRanges = nullptr);
-
-} // namespace fl
+Chunks buildCountryside(const WorldMap&,int depth);
+GroundShade bakeGround(const WorldMap&,const Chunks&);
+Mesh buildHorizon();
+bool visible(const ForestChunk&,const Mat4& vp);
+}

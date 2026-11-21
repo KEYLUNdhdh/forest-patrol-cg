@@ -26,12 +26,13 @@ public:
     std::size_t count()const{return static_cast<std::size_t>(count_);}
 };
 
+struct TreeDraw {const Buffer* buffer;std::size_t first,last;float opacity,depth;};
 class Renderer {
     struct Font;
     std::unique_ptr<Font> font_;
     GLuint program_=0, grass_=0, canopy_=0;
     GLint vp_, eye_, style_, lit_, tex_, alpha_, night_, map_;
-    std::vector<std::size_t> sorted_;
+
 public:
     Renderer();
     Renderer(const Renderer&)=delete;
@@ -42,6 +43,7 @@ public:
     void draw(const Buffer& mesh, int style=0, GLenum primitive=GL_TRIANGLES);
     void opaqueForest(const Buffer&,const std::vector<TreeRange>&,const TreeFade&);
     void fadedTrees(const Buffer&,const std::vector<TreeRange>&,const TreeFade&,Vec3 eye,Vec3 look);
+    void fadedTrees(std::vector<TreeDraw>& trees);
     void label(Mesh&,float x,float y,float pixels,Color,std::wstring_view);
 };
 

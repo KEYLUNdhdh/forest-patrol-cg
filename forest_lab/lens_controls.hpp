@@ -11,7 +11,7 @@ struct LensControls {
     static constexpr float defaultElevation=.23f, defaultDistance=7.35f;
     float heading=.86f, elevation=defaultElevation, distance=defaultDistance;
     bool overrideAngle=false;
-    float overviewYaw=.16f,overviewPitch=1.04f,overviewSpan=25.7f;
+    float overviewYaw=.16f,overviewPitch=1.04f,overviewSpan=1.f;
     explicit LensControls(View initial):view(initial){}
     bool dynamic() const {return view==View::Rabbit||view==View::Follow;}
     void select(View next) {
@@ -30,7 +30,7 @@ struct LensControls {
         elevation=std::clamp(elevation+dy,.05f,1.49f);
     }
     void scroll(float steps){
-        if(view==View::Overview)overviewSpan=std::clamp(overviewSpan*std::exp(-steps*.12f),8.f,46.f);
+        if(view==View::Overview)overviewSpan=std::clamp(overviewSpan*std::exp(-steps*.12f),.19f,1.5f);
         else if(dynamic())distance=std::max(2.7f,distance-steps*.53f);
     }
     OrbitInput input() const {

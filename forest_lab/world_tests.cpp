@@ -7,6 +7,7 @@ int main(){try{
     WorldMap map;CollisionWorld solid(map);Navigator nav(solid);
     for(auto& e:map.roads.edges){
         check(gap(e.at(-1),map.roads.node(e.from).p)<.0001f&&gap(e.at(e.length()+1),map.roads.node(e.to).p)<.0001f,"open endpoints");
+        for(float s=0;s+.2f<e.length();s+=.2f)check(std::abs(gap(e.at(s),e.at(s+.2f))-.2f)<.004f,"arc-length speed");
         for(size_t i=1;i<e.samples.size();++i)check(solid.canSweep(e.samples[i-1],e.samples[i],.775f),"road intersects obstacle");
     }
     Vec3 a=point(-29,-24),b=point(-22,-10);
@@ -26,5 +27,13 @@ int main(){try{
     check(narrow.canSweep(point(-2,0),point(2,0),.24f)&&!narrow.canSweep(point(-2,0),point(2,0),.5f),"footprint width");
     auto no=other.plan(point(-2,0),point(2,0),.5f);
     check(no.status==Reach::Unreachable&&!no.points.empty()&&no.points.back().x<0,"isolated goal");
+    WorldMap corner;corner.instances.clear();
+    corner.place(Prop::Crate,point(.5f,-.5f),.49f,.49f);
+    corner.place(Prop::Crate,point(-.5f,.5f),.49f,.49f);
+    CollisionWorld elbow(corner);Navigator corners(elbow);
+    auto from=point(-.5f,-.5f),to=point(.5f,.5f);auto around=corners.plan(from,to,.16f);
+    check(!elbow.canSweep(from,to,.16f)&&around.complete()&&around.expanded>0,"diagonal corner cut");
+    float travelled=0;for(auto p:around.points){check(elbow.canSweep(from,p,.16f),"smoothed across corner");travelled+=gap(from,p);from=p;}
+    check(travelled>2,"path skipped both corner obstacles");
     std::cout<<"PASS: road network, gate, continuous collision and reachable fallbacks\n";
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

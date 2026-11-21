@@ -73,7 +73,7 @@ void main(){
     }
     // The overhead eye is high above the clearing. Using its full slant
     // distance would put even the map centre inside the distant-ridge fog.
-    float dist=overview?length(world.xz)*.65:length(eye-world);
+    float dist=overview?length(world.xz)*.21:length(eye-world);
     if(mat.z<-.5){
         float morning=pow(max(dot(normalize(world-eye),normalize(vec3(-.65,.21,-.73))),0.),6.);
         vec3 air=mix(vec3(.68,.79,.79),vec3(.92,.86,.70),morning*.72);
@@ -82,6 +82,8 @@ void main(){
         outColor=vec4(mix(ridge,ridge*vec3(.18,.27,.42),night),1);return;
     }
     vec3 base=color;
+    vec2 groundMask=mat.z>.5?texture(canopyShade,world.xz/(2.*shadeHalfExtent)+.5).rg:vec2(0.);
+    if(mat.z>.5)base=mix(base,vec3(.68,.555,.395),groundMask.g);
     if(useTexture && mat.z>0.5){
         float grain=texture(detail,mat.xy).r;
         // Soil and moss share the tile atlas but differ in grain and scale.
@@ -106,12 +108,11 @@ void main(){
             float pools=meadowNoise(world.xz*.20)+.32*meadowNoise(world.xz*.61);
             vec3 sunPatch=mix(vec3(.84,.92,.91),vec3(1.09,1.06,.95),smoothstep(.30,.98,pools));
             result*=(mat.z>1.5)?mix(vec3(1.),sunPatch,.56):sunPatch;
-            vec2 uv=world.xz/(2.*shadeHalfExtent)+.5;
-            float shade=texture(canopyShade,uv).r;
+            float shade=groundMask.r;
             result*=mix(vec3(1.),vec3(.56,.69,.78),shade*(1.-.80*night));
         }
     }else result*=mix(vec3(1.),vec3(.35,.43,.56),night);
-    float fog=smoothstep(10.,47.,dist);
+    float fog=smoothstep(16.,98.,dist);
     vec3 fogColor=mix(vec3(.63,.76,.725),vec3(.112,.174,.255),night);
     outColor=vec4(mix(result,fogColor,fog*.88),treeAlpha);
 }
@@ -253,7 +254,7 @@ Renderer::~Renderer(){glDeleteTextures(1,&canopy_);glDeleteTextures(1,&grass_);g
 void Renderer::setGroundShade(const GroundShade& shade) {
     if(!canopy_)glGenTextures(1,&canopy_);
     glActiveTexture(GL_TEXTURE2);glBindTexture(GL_TEXTURE_2D,canopy_);
-    glTexImage2D(GL_TEXTURE_2D,0,GL_R8,GroundShade::side,GroundShade::side,0,GL_RED,GL_UNSIGNED_BYTE,shade.coverage.data());
+    glTexImage2D(GL_TEXTURE_2D,0,GL_RG8,GroundShade::side,GroundShade::side,0,GL_RG,GL_UNSIGNED_BYTE,shade.rg.data());
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_BORDER);
@@ -277,12 +278,15 @@ void Renderer::opaqueForest(const Buffer& mesh,const std::vector<TreeRange>& tre
     mesh.triangles(start,mesh.count());
 }
 void Renderer::fadedTrees(const Buffer& mesh,const std::vector<TreeRange>& trees,const TreeFade& fade,Vec3 eye,Vec3 look){
-    sorted_.clear();
-    for(std::size_t i=0;i<trees.size();++i)if(fade.states[i].opacity<1.f)sorted_.push_back(i);
-    if(sorted_.empty())return;
-    const Vec3 forward=normalize(look-eye);
-    auto depth=[&](std::size_t i){return dot((trees[i].min+trees[i].max)*.5f-eye,forward);};
-    std::stable_sort(sorted_.begin(),sorted_.end(),[&](auto a,auto b){return depth(a)>depth(b);});
+    std::vector<TreeDraw> batch;
+    Vec3 forward=normalize(look-eye);
+    for(size_t i=0;i<trees.size();++i)if(fade.states[i].opacity<1.f){
+        const auto& t=trees[i];batch.push_back({&mesh,t.first,t.last,fade.states[i].opacity,dot((t.min+t.max)*.5f-eye,forward)});}
+    fadedTrees(batch);
+}
+void Renderer::fadedTrees(std::vector<TreeDraw>& batch){
+    if(batch.empty())return;
+    std::stable_sort(batch.begin(),batch.end(),[](auto& a,auto& b){return a.depth>b.depth;});
     // Each tree is one translucent shell. Find its front depth per sample,
     // then consume its stencil mark on the first equal-depth colour fragment.
     // Occluded leaves and duplicated/coplanar triangles cannot accumulate alpha.
@@ -290,17 +294,17 @@ void Renderer::fadedTrees(const Buffer& mesh,const std::vector<TreeRange>& trees
     glClearStencil(0);glClear(GL_STENCIL_BUFFER_BIT);
     glBlendFuncSeparate(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA);
     int mark=0;
-    for(auto i:sorted_){
+    for(auto& t:batch){
         if(++mark>255){glClear(GL_STENCIL_BUFFER_BIT);mark=1;}
-        const auto& t=trees[i];
+
         glDisable(GL_BLEND);glColorMask(GL_FALSE,GL_FALSE,GL_FALSE,GL_FALSE);
         glDepthFunc(GL_LESS);glDepthMask(GL_TRUE);
         glStencilFunc(GL_ALWAYS,mark,0xff);glStencilOp(GL_KEEP,GL_KEEP,GL_REPLACE);
-        mesh.triangles(t.first,t.last);
+        t.buffer->triangles(t.first,t.last);
         glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);glDepthMask(GL_FALSE);glDepthFunc(GL_EQUAL);
         glStencilFunc(GL_EQUAL,mark,0xff);glStencilOp(GL_KEEP,GL_KEEP,GL_ZERO);
-        glEnable(GL_BLEND);glUniform1f(alpha_,fade.states[i].opacity);
-        mesh.triangles(t.first,t.last);
+        glEnable(GL_BLEND);glUniform1f(alpha_,t.opacity);
+        t.buffer->triangles(t.first,t.last);
     }
     glUniform1f(alpha_,1.f);glDisable(GL_BLEND);glDisable(GL_STENCIL_TEST);
     glDepthMask(GL_TRUE);glDepthFunc(GL_LESS);

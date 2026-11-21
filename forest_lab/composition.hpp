@@ -6,7 +6,7 @@ namespace fl {
 struct Framing {Vec3 eye{}, look{};};
 // World-space poses as displayed, including any player-applied body rotation.
 // Camera composition deliberately has no access to the locomotion state.
-struct CameraSubjects {Vec3 robotFeet, rabbitFeet; float robotYaw, scale; float rabbitYaw=0.f;};
+struct CameraSubjects {Vec3 robotFeet, rabbitFeet; float robotYaw, scale; float rabbitYaw=0.f, rabbitHop=0.f;};
 struct OrbitInput {
     float distance=7.0f, elevation=.23f, heading=.86f;
     bool userHeading=false;

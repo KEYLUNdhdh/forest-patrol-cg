@@ -1,119 +1,66 @@
 #include "motion.hpp"
-
-#include <algorithm>
-#include <cmath>
-#include <iostream>
 #include <stdexcept>
-
-namespace {
+#include <iostream>
 using namespace fl;
-
-void check(bool condition, const char* explanation) {
-    if (!condition) throw std::runtime_error(explanation);
-}
-
-Vec3 ground(Vec3 p) { return {p.x, 0, p.z}; }
-float gap(const Motion& m) { return length(ground(m.rabbit.position)-m.robot.position); }
-
-void checkPath() {
-    const BezierPath path;
-    const auto control = path.controls();
-    check(control.size() >= 8 && control.size()%4 == 0, "closed path exposes cubic control points");
-    check(path.totalLength() > 40, "route covers the forest");
-    check(length(path.samples().front()-path.samples().back()) < 0.0001f, "sample loop closes");
-    for (std::size_t i=0; i<control.size(); i+=4) {
-        const std::size_t next = (i+4)%control.size();
-        check(length(control[i+3]-control[next]) < 0.0001f, "endpoints agree");
-        check(length((control[i+3]-control[i+2])-(control[next+1]-control[next])) < 0.0001f,
-              "incoming and outgoing derivatives agree");
-    }
-    constexpr float stride = 0.15f;
-    for (float d=0; d<path.totalLength(); d+=stride) {
-        const auto p=path.atDistance(d);
-        const float spacing=length(path.atDistance(d+stride)-p);
-        check(spacing > stride*0.98f && spacing < stride*1.02f, "distance lookup approximates constant speed");
-        check(length(path.atDistance(path.nearestDistance(p))-p) < 0.008f, "nearest point matches route");
-    }
-    check(length(path.atDistance(-2)-path.atDistance(path.totalLength()-2)) < 0.001f,
-          "negative distance wraps");
-}
-
-void checkManualAndPatrol() {
-    Motion motion;
-    const Vec3 start = motion.robot.position;
-    float maxHop = 0;
-    for (int i=0; i<100; ++i) {
-        motion.update(1.0f/60, {});
-        maxHop = std::max(maxHop, motion.rabbit.position.y);
-        check(motion.rabbit.position.y >= 0, "rabbit remains above the ground");
-    }
-    check(length(motion.robot.position-start) < 0.001f && motion.robot.gaitStrength == 0,
-          "idle robot remains still");
-    check(maxHop > 0.2f, "rabbit visibly hops");
-    for (int i=0; i<240; ++i) motion.update(1.0f/60, {0,0,-1});
-    check(motion.robot.position.z < start.z-0.8f, "manual control translates the actor");
-    const float d = motion.path.nearestDistance(motion.robot.position);
-    check(length(motion.robot.position-motion.path.atDistance(d)) <= Motion::trailHalfWidth+0.002f,
-          "manual control stays within the reserved trail");
-    const Vec3 offCenter = motion.robot.position;
-    motion.setMode(Mode::Patrol);
-    for (int i=0; i<180; ++i) {
-        const Vec3 before=motion.robot.position;
-        motion.update(1.0f/60, {});
-        check(length(motion.robot.position-before) < 0.08f, "switch to patrol is continuous");
-    }
-    check(length(motion.robot.position-offCenter) > 2.5f && motion.robot.gaitStrength > 0.25f,
-          "patrol walks away and uses gait");
-}
-
-int checkChase(Motion& motion) {
-    motion.setMode(Mode::Chase);
-    bool pursued=false;
-    for (int i=1; i<=60*60; ++i) {
-        const Vec3 before=motion.robot.position;
-        const float previousGap=gap(motion);
-        motion.update(1.0f/60, {});
-        check(length(motion.robot.position-before) < 0.08f, "chase moves continuously");
-        if (motion.chaseState == ChaseState::Pursuing) pursued=true;
-        if (motion.chaseState == ChaseState::Caught) {
-            check(pursued, "robot runs before reaching the rabbit");
-            check(previousGap <= Motion::catchRadius+0.06f, "catch requires reaching the rabbit");
-            return i;
+void ck(bool q,const char* s){if(!q)throw std::runtime_error(s);}
+int main(){try{
+    WorldMap world;CollisionWorld solid(world);
+    Motion farm(world,solid);farm.reset(true);farm.setMode(Mode::Patrol);
+    bool chasing=false,gate=false,offroad=false,meadow=false;
+    int tick=0;
+    for(;tick<120*150;++tick){
+        Vec3 before=farm.robot.position;auto oldMode=farm.mode;farm.update(1.f/120,{});
+        auto p=farm.robot.position;ck(gap(before,p)<.04f,"teleported");
+        ck(solid.canSweep(before,p,.5f),"body crossed obstacle");
+        if(oldMode==Mode::Patrol&&farm.mode==Mode::Chase){
+            chasing=true;ck(gap(p,world.roads.node(Place::Farm).p)<.25f,"missed farmhouse");
+            ck(!solid.segmentClear(p,farm.rabbit.position),"farm fixture has direct shortcut");
         }
+        if(chasing&&before.x< -19&&p.x>=-19){gate=p.z>=-26.5f&&p.z<=-22.5f;}
+        if(gate&&p.z>-15&&tick%24==0&&world.roads.distance(p)>2.2f)offroad=true;
+        if(gap(p,world.roads.node(Place::Meadow).p)<6)meadow=true;
+        if(farm.chaseState==ChaseState::Caught)break;
     }
-    throw std::runtime_error("robot never caught rabbit");
-}
-
-void checkChaseAndTimestep() {
-    Motion motion;
-    const int frames = checkChase(motion);
-    check(frames >= 90 && frames < 600, "starting chase lasts long enough to demonstrate without stalling");
-    const Vec3 stopped = motion.robot.position;
-    for (int i=0; i<120; ++i) motion.update(1.0f/60, {});
-    check(length(motion.robot.position-stopped) < 0.001f && motion.robot.gaitStrength == 0,
-          "catch stops the robot");
-    check(motion.rabbit.position.y < 0.001f, "rabbit lands after chase");
-    checkChase(motion);
-
-    Motion fine, coarse;
-    fine.setMode(Mode::Patrol);
-    coarse.setMode(Mode::Patrol);
-    for (int i=0; i<720; ++i) fine.update(1.0f/120, {});
-    for (int i=0; i<180; ++i) coarse.update(1.0f/30, {});
-    check(length(fine.robot.position-coarse.robot.position) < 0.001f &&
-          length(fine.rabbit.position-coarse.rabbit.position) < 0.001f,
-          "30 and 120 updates per second yield the same simulated scene");
-}
-}
-
-int main() {
-    try {
-        checkPath();
-        checkManualAndPatrol();
-        checkChaseAndTimestep();
-        std::cout << "PASS: closed Bezier, arc-length lookup, manual/patrol/chase, fixed timestep\n";
-    } catch (const std::exception& e) {
-        std::cerr << "FAIL: " << e.what() << '\n';
-        return 1;
-    }
-}
+    std::cout<<"farm: ticks="<<tick<<" robot="<<farm.robot.position.x<<","<<farm.robot.position.z
+             <<" rabbit="<<farm.rabbit.position.x<<","<<farm.rabbit.position.z<<" gate="<<gate
+             <<" offroad="<<offroad<<" meadow="<<meadow<<" plans="<<farm.follower.plans<<"\n";
+    ck(chasing&&gate&&offroad&&meadow&&farm.chaseState==ChaseState::Caught,"farm sequence incomplete");
+    ck(solid.segmentClear(farm.robot.position,farm.rabbit.position)&&farm.follower.plans<120,"invalid capture or planner churn");
+    auto caught=farm.robot.position;
+    for(int i=0;i<240;++i)farm.update(1.f/120,{});
+    ck(gap(caught,farm.robot.position)<.001f&&farm.rabbit.hop<.001f,"catch failed to settle");
+    farm.setMode(Mode::Chase);
+    for(int i=0;i<120;++i)farm.update(1.f/120,{});
+    ck(farm.chaseState!=ChaseState::Caught&&gap(farm.robot.position,farm.rabbit.position)>1,"chase restart immediately recaught");
+    Motion a(world,solid),b(world,solid);
+    for(int i=0;i<30*12;++i)a.update(1.f/30,point(1,0));
+    for(int i=0;i<120*12;++i)b.update(1.f/120,point(1,0));
+    ck(world.roads.distance(a.robot.position)>3,"manual road clamp");
+    ck(gap(a.rabbit.position,b.rabbit.position)<.001f&&a.bunny.state==b.bunny.state,"frame dependent rabbit");
+    ck(gap(a.robot.position,b.robot.position)<.001f&&std::abs(a.robot.gaitPhase-b.robot.gaitPhase)<.001f,"frame dependent robot");
+    Vec3 pos=a.robot.position;float phase=a.robot.gaitPhase;
+    for(auto mode:{Mode::Chase,Mode::Manual,Mode::Patrol}){a.setMode(mode);ck(gap(pos,a.robot.position)==0&&phase==a.robot.gaitPhase,"mode reset");}
+    for(int i=0;i<120*100&&!a.patrol.visits;++i)a.update(1.f/120,{});
+    ck(a.patrol.visits>0,"failed to rejoin road");
+    // Run an entire ordinary patrol itinerary, independent of the guided scenario.
+    Motion tour(world,solid);tour.setMode(Mode::Patrol);bool farmVisited=false,cabinVisited=false,meadowVisited=false;
+    for(int i=0;i<320*120&&tour.patrol.visits<8;++i){tour.update(1.f/120,{});
+        farmVisited|=tour.patrol.lastPlace==Place::Farm;cabinVisited|=tour.patrol.lastPlace==Place::Cabin;
+        meadowVisited|=tour.patrol.lastPlace==Place::Meadow;}
+    ck(farmVisited&&cabinVisited&&meadowVisited&&tour.patrol.lastPlace==Place::Center,"patrol circuit stalled");
+    RabbitController animal;animal.reset(89);
+    auto steps=[&](float separation,int n){for(int i=0;i<n;++i)animal.step(1.f/120,{},point(separation,0),solid,false,{});};
+    steps(4,1);ck(animal.state==RabbitState::Alert,"rabbit failed to alert");
+    steps(2,1);ck(animal.state==RabbitState::Flee,"rabbit failed to flee");
+    steps(9,85);ck(animal.state==RabbitState::Recover,"rabbit failed to recover");
+    steps(4,1);ck(animal.state==RabbitState::Alert,"rabbit ignored renewed approach");
+    steps(9,200);ck(animal.state==RabbitState::Wander,"rabbit did not resume wandering");
+    // The bodies are close enough to catch, but a thin fence separates them.
+    Motion fence(world,solid);fence.robot.position=WorldMap::ground(point(-30,-15.64f));
+    fence.rabbit.position=WorldMap::ground(point(-30,-14.62f));
+    fence.setScale(.55f);fence.robot.position=WorldMap::ground(point(-30,-15.43f));
+    fence.robot.position.x-=2;fence.setMode(Mode::Chase);fence.robot.position.x+=2;fence.update(1.f/120,{});
+    ck(gap(fence.rabbit.position,fence.robot.position)<Motion::catchRadius&&fence.chaseState!=ChaseState::Caught,"caught through fence");
+    ck(!fence.setScale(1.55f),"grew into fence");
+    std::cout<<"PASS: free movement, transitions, contact, deterministic motion\n";
+}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

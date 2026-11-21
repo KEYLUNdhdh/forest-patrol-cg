@@ -29,7 +29,8 @@ PathResult Navigator::plan(Vec3 start,Vec3 goal,float r){
     if(solids_.canSweep(start,goal,r)){
         result.status=gap(start,goal)<.025f?Reach::AlreadyThere:Reach::Success;result.points={goal};return result;
     }
-    prepare(r);
+    // Conservative radius bands avoid rebuilding the grid at every scale increment.
+    prepare(std::ceil(r*16.f)/16.f);
     const bool validGoal=solids_.canSweep(goal,goal,r);
     int first=-1;float firstDist=1e10f;int a=cell(start),g=cell(goal);
     auto nearby=[&](int c,auto visit){for(int z=std::max(0,c/n-2);z<=std::min(n-1,c/n+2);++z)

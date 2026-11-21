@@ -35,7 +35,7 @@ float fit(const Bounds& bounds,Vec3 focus,const ShotAxis& basis,float aspect,flo
 float compositionFarPlane(const Framing& frame,const CameraSubjects& subjects,bool shoulder){
     const float far=shoulder?length(subjects.robotFeet-frame.eye)+3.f*subjects.scale:
                              length(subjects.rabbitFeet-frame.eye)+2.f;
-    return std::max(95.f,far)+1.f;
+    return std::max(220.f,far)+1.f;
 }
 void Composition::trackOverShoulder(const CameraSubjects& s,const OrbitInput& input,float aspect,float dt){
     // Physical boom and optical target are separate: the boom travels with the
@@ -61,7 +61,7 @@ void Composition::trackOverShoulder(const CameraSubjects& s,const OrbitInput& in
     frame_.eye+=(eyeGoal-frame_.eye)*follow;
     Vec3 aim=s.rabbitFeet+Vec3{0,.40f,0};
     // Suppress the hop cycle, not horizontal turns along the trail.
-    aim.y=.42f+.12f*s.rabbitFeet.y;
+    aim.y=s.rabbitFeet.y+.42f-.88f*s.rabbitHop;
     Vec3 ray=aim-frame_.eye;
     if(length(ray)<.01f)ray=-rig.back;
     const Vec3 torso=s.robotFeet+Vec3{0,1.32f*s.scale,0}-frame_.eye;
@@ -86,6 +86,10 @@ void Composition::trackOverShoulder(const CameraSubjects& s,const OrbitInput& in
     };
     sightYaw_=aimAngle(sightYaw_,yaw);
     sightPitch_=aimAngle(sightPitch_,tilt);
+    // The eye and optical axis have separate damping. During a tight turn the
+    // moving shoulder can overtake the lagging axis; keep it inside the safe frame.
+    sightYaw_=torsoYaw+std::clamp(std::remainder(sightYaw_-torsoYaw,2*pi),-limit,limit);
+    sightPitch_=std::clamp(sightPitch_,torsoTilt-vertical,torsoTilt+vertical);
     const Vec3 sight=axes(sightYaw_,std::clamp(sightPitch_,-1.52f,1.52f)).back;
     frame_.look=frame_.eye+sight*boom;
     ready_=wasRabbit_=true;

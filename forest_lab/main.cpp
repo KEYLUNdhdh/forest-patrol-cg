@@ -36,7 +36,7 @@ struct Options {
     View view=View::Rabbit;
     std::optional<float> orbitDegrees;
     bool opaqueReference=false;
-    bool night=false,twilight=false;
+    bool night=false,twilight=false,farmRun=false,stats=false,benchmark=false;
     fs::path capture,asset;
 };
 void help() {
@@ -48,6 +48,9 @@ void help() {
              <<"  --no-hud  --no-light  --no-texture  --asset MODEL.obj\n"
              <<"  --orbit-deg N       initial right-drag bearing for scene or follow\n"
              <<"  --opaque-reference  capture the same frame without fading (requires --capture)\n"
+             <<"  --benchmark         time 180 real OpenGL frames after --seconds of simulation\n"
+             <<"  --stats             log movement, navigation and average frame time\n"
+             <<"  --farm-run          replay the farmhouse gate pursuit\n"
              <<"  --showcase          27 seconds of 24 fps PPM frames on stdout\n";
 }
 Options args(int argc,char** argv) {
@@ -91,6 +94,9 @@ Options args(int argc,char** argv) {
         } else if(key=="--obj")o.obj=true;
         else if(key=="--path")o.path=true;
         else if(key=="--menu")o.menu=true;
+        else if(key=="--benchmark")o.benchmark=true;
+        else if(key=="--stats")o.stats=true;
+        else if(key=="--farm-run")o.farmRun=true;
         else if(key=="--showcase")o.showcase=true;
         else if(key=="--arm")o.arm=0.95f;
         else if(key=="--no-hud")o.hud=false;
@@ -101,6 +107,7 @@ Options args(int argc,char** argv) {
     if(o.width<320||o.height<240||o.width>3600||o.height>2200||o.depth<1||o.depth>4||o.seconds<0||o.seconds>180) {
         throw std::runtime_error("Size must be 320x240..3600x2200, depth 1..4, and seconds 0..180.");
     }
+    if(o.benchmark&&(o.showcase||!o.capture.empty()))throw std::runtime_error("Benchmark cannot be combined with capture or showcase.");
     if(o.showcase&&!o.capture.empty())throw std::runtime_error("Choose either --showcase or --capture.");
     if(o.opaqueReference&&o.capture.empty())throw std::runtime_error("--opaque-reference requires --capture.");
     return o;
@@ -128,7 +135,7 @@ struct Window {
         glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
         glfwWindowHint(GLFW_SAMPLES,4);
         glfwWindowHint(GLFW_STENCIL_BITS,8);
-        const bool interactive=o.capture.empty()&&!o.showcase;
+        const bool interactive=o.capture.empty()&&!o.showcase&&!o.benchmark;
         glfwWindowHint(GLFW_VISIBLE,interactive?GLFW_TRUE:GLFW_FALSE);
         handle=glfwCreateWindow(o.width,o.height,u8"森林巡检 · 计算机图形学实验",nullptr,nullptr);
         if(!handle) throw std::runtime_error("Could not create an OpenGL 3.3 Core window.");
@@ -146,12 +153,15 @@ struct Window {
 class App {
     GLFWwindow* w_;
     Renderer renderer_;
-    Buffer forest_,sky_,actors_,shadow_,route_,guides_,points_,hud_;
-    Mesh terrain_;
-    std::vector<TreeRange> trees_;
-    TreeFade fade_;
+    WorldMap world_;
+    CollisionWorld solids_{world_};
+    Motion motion_{world_,solids_};
+    Chunks chunks_;
+    std::array<Buffer,64> chunkBuffers_;
+    std::array<TreeFade,64> fades_;
+    std::array<bool,64> activeFade_{};
+    Buffer horizon_,sky_,actors_,shadow_,route_,guides_,points_,hud_;
     Robot robot_;
-    Motion motion_;
     LensControls lens_;
     Daylight daylight_;
     int depth_;
@@ -171,12 +181,12 @@ class App {
     struct Camera {Vec3 eye,look,up;bool ortho;float extent;};
     struct Button {const wchar_t* label; int action; bool active=false;};
     enum {Menu=1000, Manual, Patrol, Chase, Skin, Wave, Path, DepthDown, DepthUp,
-          Light, Texture, Pause, Reset, Quit, RabbitView, Front, Side, Top, Free, Follow, Overview, TimeSwitch};
+          Light, Texture, Pause, Reset, Quit, RabbitView, Front, Side, Top, Free, Follow, Overview, TimeSwitch, FarmRun};
     static Vec3 yawDir(float angle){return {std::sin(angle),0,std::cos(angle)};}
     bool inspection() const {return lens_.view==View::Front||lens_.view==View::Side||(lens_.view==View::Top&&!path_);}
     bool dynamicLens()const{return lens_.dynamic();}
     CameraSubjects subjects()const{
-        return {motion_.robot.position,motion_.rabbit.position,motion_.robot.yaw+turn_,actorScale_,motion_.rabbit.yaw};
+        return {motion_.robot.position,motion_.rabbit.feet(),motion_.robot.yaw+turn_,actorScale_,motion_.rabbit.yaw,motion_.rabbit.hop};
     }
     Camera camera()const {
         const auto& a=motion_.robot;
@@ -186,12 +196,12 @@ class App {
         if(lens_.view==View::Overview){
             const Vec3 center{0,1.0f,0};
             Vec3 back=yawDir(lens_.overviewYaw)*std::cos(lens_.overviewPitch)+Vec3{0,std::sin(lens_.overviewPitch),0};
-            return {center+back*56.f,center,{0,1,0},true,lens_.overviewSpan};
+            return {center+back*155.f,center,{0,1,0},true,lens_.overviewSpan};
         }
         if(lens_.view==View::Front)return {p+7*forward,p,{0,1,0},true,1.62f*actorScale_};
         if(lens_.view==View::Side)return {p+7*right,p,{0,1,0},true,1.62f*actorScale_};
         if(lens_.view==View::Top) {
-            if(path_)return {{0,24,0},{0,0,0},{0,0,1},true,13.1f};
+            if(path_)return {{0,100,0},{0,0,0},{0,0,-1},true,67.f};
             return {p+Vec3{0,10,0},p,forward,true,2.05f*actorScale_};
         }
         if(lens_.view==View::Free) {
@@ -208,31 +218,42 @@ class App {
                                         float(w)/h,dt);
     }
     void rebuildForest() {
-        terrain_=buildForest(motion_.path.samples(),depth_,2026,&trees_);
-        fade_.reset(trees_.size());
-        renderer_.setGroundShade(bakeCanopyShade(terrain_,trees_));
-        forest_.upload(terrain_,GL_STATIC_DRAW);
+        std::vector<TreeFade::State> old(world_.instances.size());
+        for(size_t i=0;i<chunks_.size();++i)
+            for(size_t j=0;j<chunks_[i].trees.size();++j)old[chunks_[i].trees[j].id]=fades_[i].states[j];
+        chunks_=buildCountryside(world_,depth_);
+        for(size_t i=0;i<chunks_.size();++i){
+            chunkBuffers_[i].upload(chunks_[i].mesh,GL_STATIC_DRAW);
+            fades_[i].reset(chunks_[i].trees.size());activeFade_[i]=false;
+            for(size_t j=0;j<chunks_[i].trees.size();++j){
+                auto state=old[chunks_[i].trees[j].id];fades_[i].states[j]=state;
+                activeFade_[i]|=state.opacity<1.f;
+            }
+        }
+        renderer_.setGroundShade(bakeGround(world_,chunks_));
     }
     void buildOverlay() {
         Mesh route,lines,points;
-        const auto& samples=motion_.path.samples();
+        for(const auto& edge:world_.roads.edges){
+        const auto& samples=edge.samples;
         for(std::size_t i=1;i<samples.size();++i) {
-            Vec3 a=samples[i-1]+Vec3{0,.034f,0};Vec3 b=samples[i]+Vec3{0,.034f,0};
+            Vec3 a=WorldMap::ground(samples[i-1])+Vec3{0,.034f,0};Vec3 b=WorldMap::ground(samples[i])+Vec3{0,.034f,0};
             Vec3 dir=normalize(b-a);Vec3 width={-dir.z*.028f,0,dir.x*.028f};
             route.quad(a-width,b-width,b+width,a+width,{0.19f,.94f,.85f});
         }
-        auto controls=motion_.path.controls();
+        const auto& controls=edge.controls;
         for(std::size_t k=0;k+3<controls.size();k+=4) {
             for(std::size_t i=k;i<k+4;++i) {
-                Vec3 p=controls[i]+Vec3{0,.10f,0};
+                Vec3 p=WorldMap::ground(controls[i])+Vec3{0,.10f,0};
                 const bool endpoint=i==k||i==k+3;
                 const float sz=endpoint?.16f:.12f;
                 addBox(points,p,{sz,.15f,sz},endpoint?Color{.92f,.98f,.83f}:Color{1,.66f,.26f});
                 if(i<k+3){
                     lines.vertices.push_back({p,{},Color{.92f,.65f,.30f}});
-                    lines.vertices.push_back({controls[i+1]+Vec3{0,.10f,0},{},Color{.92f,.65f,.30f}});
+                    lines.vertices.push_back({WorldMap::ground(controls[i+1])+Vec3{0,.10f,0},{},Color{.92f,.65f,.30f}});
                 }
             }
+        }
         }
         route_.upload(route,GL_STATIC_DRAW);guides_.upload(lines,GL_STATIC_DRAW);points_.upload(points,GL_STATIC_DRAW);
     }
@@ -244,7 +265,7 @@ class App {
                 {L"上帝视角  [7]",Overview,lens_.view==View::Overview},
                 {daylight_.nightTarget()?L"切换到白天  [N]":L"切换到夜间  [N]",TimeSwitch},
                 {L"减少植物分枝",DepthDown},{L"增加植物分枝",DepthUp},{L"光照",Light,light_},{L"地面纹理",Texture,texture_},
-                {paused_?L"继续":L"暂停",Pause,paused_},{L"复位场景",Reset},{L"退出",Quit}};
+                {paused_?L"继续":L"暂停",Pause,paused_},{L"复位场景",Reset},{L"农舍追赶演示",FarmRun},{L"退出",Quit}};
     }
     void action(int cmd) {
         switch(cmd){
@@ -260,8 +281,9 @@ class App {
         case Light:light_=!light_;break;case Texture:texture_=!texture_;break;
         case Pause:paused_=!paused_;break;
         case Quit:glfwSetWindowShouldClose(w_,GLFW_TRUE);break;
+        case FarmRun:
         case Reset:
-            motion_.reset();motion_.setMode(Mode::Patrol);
+            motion_.reset(cmd==FarmRun);motion_.setMode(Mode::Patrol);
             lens_=LensControls(View::Rabbit);actorScale_=1;turn_=arm_=0;paused_=false;
             heldMoveKeys_=0;composition_.reset();frameActors(0);break;
         case Overview:lens_.select(View::Overview);heldMoveKeys_=0;break;
@@ -285,8 +307,8 @@ class App {
         }
     }
     static void blob(Mesh& m,Vec3 p,float rx,float rz,float opacity) {
-        const Vec3 c={p.x,.018f,p.z};
-        const auto ring=[&](float a){return c+Vec3{rx*std::cos(a),0,rz*std::sin(a)};};
+        const Vec3 c=WorldMap::ground(p)+Vec3{0,.027f,0};
+        const auto ring=[&](float a){return WorldMap::ground(c+point(rx*std::cos(a),rz*std::sin(a)))+Vec3{0,.027f,0};};
         for(int i=0;i<22;++i) {
             const Vec3 n={0,1,0},col={.045f,.071f,.042f};
             m.vertices.push_back({c,n,col,0,0,opacity});
@@ -296,16 +318,30 @@ class App {
     }
     float uiScale(int w,int h) const {return std::clamp(std::min(h/750.f,w/510.f),.50f,1.50f);}
     float menuX(int w,float scale)const{return w-208*scale;}
-    void drawHud(int w,int h) {
+    void drawHud(int w,int h,const Mat4& sceneVP) {
         Mesh m;
         const float s=uiScale(w,h),pad=14*s;
         const Color paper={.87f,.94f,.86f},sub={.59f,.72f,.66f},green={.54f,.93f,.77f},bg={.063f,.116f,.103f},line={.16f,.26f,.22f};
+        if(lens_.view==View::Overview){
+            auto screen=[&](Vec3 p){auto q=transformPoint(sceneVP,WorldMap::ground(p)+Vec3{0,.4f,0});
+                return point((q.x+1)*w*.5f,(1-q.y)*h*.5f);};
+            for(Place id:{Place::Farm,Place::Cabin,Place::Meadow,Place::West}){
+                const auto& node=world_.roads.node(id);auto p=screen(node.p);
+                float tx=p.x+5*s,ty=p.z-14*s;
+                float boxW=(std::wstring_view(node.name).size()*12+10)*s;
+                if(tx<0||tx+boxW>w||ty<40*s||ty>h-45*s||(ty<pad+95*s&&tx<pad+260*s))continue;
+                panel(m,tx,ty,boxW,19*s,bg);renderer_.label(m,tx+4*s,ty+2*s,12*s,paper,node.name);
+            }
+            auto pin=[&](Vec3 p,Color col){p=screen(p);panel(m,p.x-4*s,p.z-4*s,8*s,8*s,bg);
+                panel(m,p.x-2.5f*s,p.z-2.5f*s,5*s,5*s,col);};
+            pin(motion_.robot.position,{1,.60f,.16f});pin(motion_.rabbit.position,{1,.94f,.80f});
+        }
         panel(m,pad,pad,260*s,95*s,bg);
         panel(m,pad,pad,3*s,95*s,green);
         const auto timeLabel=daylight_.nightTarget()?(daylight_.blend()<.99f?L"入夜中":L"夜间"):
                                                    (daylight_.blend()>.01f?L"天亮中":L"白天");
         renderer_.label(m,pad+15*s,pad+9*s,12.f*s,green,std::wstring(L"计算机图形学实验  /  ")+timeLabel);
-        renderer_.label(m,pad+15*s,pad+22*s,24.f*s,paper,L"森林巡检");
+        renderer_.label(m,pad+15*s,pad+22*s,24.f*s,paper,L"乡野森林巡检");
         const auto state=std::wstring(motion_.mode==Mode::Chase?L"追赶 / ":
              motion_.mode==Mode::Patrol?L"巡逻 / ":L"手动 / ")+(obj_?L"OBJ 模型":L"方块模型");
         renderer_.label(m,pad+15*s,pad+52*s,14.f*s,sub,state);
@@ -315,7 +351,11 @@ class App {
             if(std::string_view(motion_.status())=="CHASE: RABBIT SCATTER") status=L"兔子正在逃跑";
             else if(motion_.chaseState==ChaseState::Caught)status=L"已追上兔子";
             else if(motion_.chaseState==ChaseState::Pursuing)status=L"正在追赶";
-            else status=L"正在接近小径";
+            else status=L"等待可通行路线";
+        }
+        else if(motion_.mode==Mode::Patrol&&motion_.patrol.visits)status=world_.roads.node(motion_.patrol.lastPlace).name;
+        else if(motion_.mode==Mode::Manual){
+            for(auto& n:world_.roads.nodes)if(gap(n.p,motion_.robot.position)<2.4f){status=n.name;break;}
         }
         renderer_.label(m,pad+15*s,pad+72*s,14.f*s,green,status);
         if(!assetNotice_.empty())renderer_.label(m,pad,pad+105*s,14.f*s,{1,.61f,.35f},assetNotice_);
@@ -335,7 +375,7 @@ class App {
             }
         }
         if(w>460*s) {
-            const auto hint=lens_.view==View::Overview?L"上帝视角    右键旋转    滚轮缩放    N 昼夜切换    Tab 菜单":lens_.view==View::Free?L"方向键、PgUp / PgDn 移动相机    右键转向    Tab 菜单":
+            const auto hint=lens_.view==View::Overview?L"全图    橙点：机器人    白点：兔子    右键旋转    滚轮缩放":lens_.view==View::Free?L"方向键、PgUp / PgDn 移动相机    右键转向    Tab 菜单":
                 L"WASD 移动    Q/E 转向    +/- 缩放    右键绕看    Tab 菜单";
             panel(m,pad,h-pad-31*s,std::min(float(w)-2*pad,552*s),31*s,bg);
             renderer_.label(m,pad+10*s,h-pad-25*s,14.f*s,paper,hint);
@@ -388,12 +428,14 @@ public:
             assetNotice_=L"未找到 OBJ，将显示方块模型";
             std::cerr<<"OBJ unavailable; block robot remains active: "<<error<<'\n';
         } else std::cerr<<"Robot OBJ loaded: "<<path<<'\n';
-        motion_.setMode(o.mode);
+        if(o.farmRun)motion_.reset(true);
+        motion_.setMode(o.farmRun?Mode::Patrol:o.mode);
         if(o.twilight)action(TimeSwitch);
         if(o.orbitDegrees&&dynamicLens()) {
             lens_.overrideAngle=true;lens_.heading=std::remainder(*o.orbitDegrees,360.f)*pi/180;
             lens_.elevation=lens_.view==View::Follow?.34f:LensControls::defaultElevation;
         }
+        horizon_.upload(buildHorizon(),GL_STATIC_DRAW);
         rebuildForest();buildOverlay();frameActors(0);
         Mesh sky;sky.tri({-1,-1,0},{3,-1,0},{-1,3,0},{1,1,1});
         sky_.upload(sky,GL_STATIC_DRAW);
@@ -447,12 +489,13 @@ public:
             if(length(input)>.01f&&turn==0) turn_=0;
             const float up=std::max(key(GLFW_KEY_EQUAL),key(GLFW_KEY_KP_ADD));
             const float down=std::max(key(GLFW_KEY_MINUS),key(GLFW_KEY_KP_SUBTRACT));
-            actorScale_=std::clamp(actorScale_*std::exp((up-down)*dt),.55f,1.55f);
+            const float requested=std::clamp(actorScale_*std::exp((up-down)*dt),.55f,1.55f);
+            if(motion_.setScale(requested))actorScale_=requested;
             if(lens_.view==View::Free){
                 Vec3 fly=f*(key(GLFW_KEY_UP)-key(GLFW_KEY_DOWN))+right*(key(GLFW_KEY_RIGHT)-key(GLFW_KEY_LEFT));
                 fly.y=key(GLFW_KEY_PAGE_UP)-key(GLFW_KEY_PAGE_DOWN);
                 freePos_+=fly*(4*dt);
-                freePos_.y=std::clamp(freePos_.y,.32f,27.f);
+                freePos_.y=std::clamp(freePos_.y,WorldMap::heightAt(std::clamp(freePos_.x,-64.f,64.f),std::clamp(freePos_.z,-64.f,64.f))+.32f,85.f);
             }
         }
         if(!paused_)motion_.update(dt,input);
@@ -460,7 +503,15 @@ public:
         if(!inspection()){
             const auto c=camera();
             const auto target=lens_.view==View::Follow?SightTargets::Robot:SightTargets::Both;
-            if(!c.ortho)fade_.update(terrain_,trees_,{c.eye,c.look},subjects(),dt,target);
+            if(!c.ortho)for(size_t i=0;i<chunks_.size();++i){
+                auto& part=chunks_[i];
+                Vec3 a=c.eye,b=motion_.robot.position,d=target==SightTargets::Robot?b:motion_.rabbit.position;
+                bool nearby=part.hi.x>=std::min({a.x,b.x,d.x})-1&&part.lo.x<=std::max({a.x,b.x,d.x})+1&&
+                            part.hi.z>=std::min({a.z,b.z,d.z})-1&&part.lo.z<=std::max({a.z,b.z,d.z})+1;
+                if(!nearby&&!activeFade_[i])continue;
+                fades_[i].update(part.mesh,part.trees,{c.eye,c.look},subjects(),dt,target);
+                activeFade_[i]=std::any_of(fades_[i].states.begin(),fades_[i].states.end(),[](auto s){return s.opacity<1.f;});
+            }
         }
     }
     void draw(int w,int h,bool opaqueReference=false) {
@@ -468,26 +519,44 @@ public:
         const bool inspect=inspection();
         const float night=daylight_.blend();
         const Color bg=(inspect?Color{.16f,.24f,.25f}:Color{.57f,.71f,.65f})*(1-night)+Color{.067f,.105f,.165f}*night;
-        glClearColor(bg.x,bg.y,bg.z,1);
+        Color clear=(lens_.view==View::Overview?Color{.10f,.17f,.153f}*(1-.65f*night):bg);
+        glClearColor(clear.x,clear.y,clear.z,1);
         glViewport(0,0,w,h);
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
         const auto c=camera();const float aspect=float(w)/h;
-        const float extent=c.extent/std::min(1.f,aspect);
-        const auto projection=c.ortho?orthographic(extent*aspect,extent,.04f,95.f):
+        float extent=c.extent/std::min(1.f,aspect);
+        if(lens_.view==View::Overview){
+            float wide=WorldMap::half*(std::abs(std::sin(lens_.overviewYaw))+std::abs(std::cos(lens_.overviewYaw)));
+            extent=lens_.overviewSpan*std::max((wide+4)/aspect,wide*std::sin(lens_.overviewPitch)+6.f);
+        }
+        const auto projection=c.ortho?orthographic(extent*aspect,extent,.04f,350.f):
             perspective(2*std::atan(halfFovTangent(aspect)),aspect,.04f,
-                        dynamicLens()?compositionFarPlane(composition_.frame(),subjects(),lens_.view==View::Follow):95.f);
-        renderer_.begin(projection*lookAt(c.eye,c.look,c.up),c.eye,light_,texture_,night,lens_.view==View::Overview);
+                        dynamicLens()?compositionFarPlane(composition_.frame(),subjects(),lens_.view==View::Follow):250.f);
+        const auto vp=projection*lookAt(c.eye,c.look,c.up);
+        std::vector<TreeDraw> transparent;
+        renderer_.begin(vp,c.eye,light_,texture_,night,lens_.view==View::Overview);
         if(!inspect){
             if(!c.ortho) {
                 glDepthMask(GL_FALSE);renderer_.draw(sky_,4);glDepthMask(GL_TRUE);
             }
-            if(c.ortho||opaqueReference)renderer_.draw(forest_);
-            else renderer_.opaqueForest(forest_,trees_,fade_);
+            if(!c.ortho)renderer_.draw(horizon_);
+            const auto forward=normalize(c.look-c.eye);
+            for(size_t i=0;i<chunks_.size();++i){
+                auto& chunk=chunks_[i];if(!visible(chunk,vp))continue;
+                if(c.ortho||opaqueReference||!activeFade_[i])renderer_.draw(chunkBuffers_[i]);
+                else {
+                    renderer_.opaqueForest(chunkBuffers_[i],chunk.trees,fades_[i]);
+                    for(size_t j=0;j<chunk.trees.size();++j)if(fades_[i].states[j].opacity<1.f){
+                        auto& t=chunk.trees[j];
+                        transparent.push_back({&chunkBuffers_[i],t.first,t.last,fades_[i].states[j].opacity,dot((t.min+t.max)*.5f-c.eye,forward)});
+                    }
+                }
+            }
         }
         Mesh shadow;
         const auto& a=motion_.robot;const auto& rabbit=motion_.rabbit;
         blob(shadow,a.position,.79f*actorScale_,.64f*actorScale_,.45f);
-        blob(shadow,rabbit.position,.56f,.42f,.42f-std::min(.24f,rabbit.position.y*.5f));
+        blob(shadow,rabbit.position,.56f,.42f,.42f-std::min(.24f,rabbit.hop*.5f));
         shadow_.upload(shadow,GL_STREAM_DRAW);
         if(light_&&!inspect){
             glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDepthMask(GL_FALSE);
@@ -504,10 +573,10 @@ public:
         }
         robot_.draw(actors,translation(a.position)*rotationY(a.yaw+turn_)*scaling({actorScale_,actorScale_,actorScale_}),
                     obj_,a.gaitPhase,a.gaitStrength,arm_);
-        if(!inspect)drawRabbit(actors,translation(rabbit.position)*rotationY(rabbit.yaw));
+        if(!inspect)drawRabbit(actors,translation(rabbit.feet())*rotationY(rabbit.yaw));
         actors_.upload(actors,GL_STREAM_DRAW);renderer_.draw(actors_,5);
-        if(!inspect&&!c.ortho&&!opaqueReference)renderer_.fadedTrees(forest_,trees_,fade_,c.eye,c.look);
-        if(hudVisible_)drawHud(w,h);
+        renderer_.fadedTrees(transparent);
+        if(hudVisible_)drawHud(w,h,vp);
     }
     void showcaseFrame(int frame) {
         constexpr int fps=24;
@@ -529,10 +598,18 @@ public:
     }
     void log()const {
         const auto& a=motion_.robot;
+        const char* const states[]={"wander","alert","flee","recover","caught"};
+        float remaining=0;Vec3 prev=a.position;
+        for(size_t i=motion_.follower.next;i<motion_.follower.route.points.size();++i){
+            auto p=motion_.follower.route.points[i];remaining+=gap(prev,p);prev=p;
+        }
         std::cerr<<std::fixed<<std::setprecision(3)<<"Mode: "<<motion_.status()
             <<"; robot ("<<a.position.x<<", "<<a.position.z<<"); skin "<<(obj_?"OBJ":"block")
-            <<"; depth "<<depth_<<"; path length "<<motion_.path.totalLength()
-            <<"; fading trees "<<std::count_if(fade_.states.begin(),fade_.states.end(),[](auto s){return s.opacity<1.f;})<<'\n';
+            <<"; depth "<<depth_<<"; rabbit ("<<motion_.rabbit.position.x<<", "<<motion_.rabbit.position.z<<")"
+            <<"; rabbit state "<<states[static_cast<int>(motion_.bunny.state)]<<"; remaining "<<remaining
+            <<"; plans "<<motion_.follower.plans<<"; last expanded "<<motion_.follower.expanded
+            <<"; reason "<<motion_.follower.reason<<"; contacts "<<motion_.bumps
+            <<"; fading trees "<<[&](){int n=0;for(auto& fade:fades_)for(auto s:fade.states)n+=s.opacity<1.f;return n;}()<<'\n';
     }
 };
 }
@@ -551,6 +628,17 @@ int main(int argc,char** argv) {
             if(w<=0||h<=0)throw std::runtime_error("Framebuffer is unavailable.");
             app.draw(w,h,o.opaqueReference);writePpm(o.capture,w,h);app.log();
             std::cerr<<"Saved "<<w<<'x'<<h<<" to "<<o.capture<<'\n';
+        } else if(o.benchmark){
+            for(int i=0;i<int(std::lround(o.seconds*120));++i)app.tick(1.f/120,false);
+            int w,h;glfwGetFramebufferSize(window.handle,&w,&h);
+            std::vector<double> ms;
+            for(int i=-15;i<180;++i){
+                double start=glfwGetTime();app.tick(1.f/60,false);app.draw(w,h);glFinish();
+                if(i>=0)ms.push_back((glfwGetTime()-start)*1000);
+            }
+            std::sort(ms.begin(),ms.end());
+            std::cerr<<"180 frames, "<<w<<"x"<<h<<", median "<<ms[89]<<" ms, p95 "<<ms[170]<<" ms (vsync off, GPU finished)\n";
+            app.log();
         } else if(o.showcase) {
 #ifdef _WIN32
             _setmode(_fileno(stdout),_O_BINARY);
@@ -562,7 +650,7 @@ int main(int argc,char** argv) {
             if(!std::cout)throw std::runtime_error("Showcase output stream closed.");
             app.log();
         } else {
-            double last=glfwGetTime();
+            double last=glfwGetTime(),reportStart=last;int reportFrames=0;
             while(!glfwWindowShouldClose(window.handle)){
                 glfwPollEvents();
                 const double now=glfwGetTime();const auto dt=static_cast<float>(std::clamp(now-last,0.0,.10));last=now;
@@ -570,6 +658,10 @@ int main(int argc,char** argv) {
                 int w,h;glfwGetFramebufferSize(window.handle,&w,&h);
                 if(w>0&&h>0){app.draw(w,h);glfwSwapBuffers(window.handle);}
                 else glfwWaitEventsTimeout(.05);
+                if(o.stats&&++reportFrames&&now-reportStart>=1){
+                    std::cerr<<"Frame average "<<1000*(now-reportStart)/reportFrames<<" ms; ";app.log();
+                    reportStart=now;reportFrames=0;
+                }
             }
         }
         return 0;

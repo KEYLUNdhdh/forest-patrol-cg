@@ -8,7 +8,8 @@
 #include <stdexcept>
 using namespace fl;
 namespace {
-CameraSubjects poses(const Motion& m,float turn=0){return {m.robot.position,m.rabbit.position,m.robot.yaw+turn,1,m.rabbit.yaw};}
+const WorldMap world;const CollisionWorld solids(world);
+CameraSubjects poses(const Motion& m,float turn=0){return {m.robot.position,m.rabbit.feet(),m.robot.yaw+turn,1,m.rabbit.yaw,m.rabbit.hop};}
 void require(bool ok,const char* message){if(!ok)throw std::runtime_error(message);}
 float ndcExtent(Vec3 center,Vec3 half,const Framing& f,float aspect) {
     const auto v=lookAt(f.eye,f.look,{0,1,0});
@@ -21,7 +22,7 @@ float ndcExtent(Vec3 center,Vec3 half,const Framing& f,float aspect) {
     return result;
 }
 void drive(const Mesh& terrain,const std::vector<TreeRange>& trees,float aspect,Mode mode,int ticks,bool shoulder=false){
-    Motion m;m.setMode(mode);Composition camera;OrbitInput orbit{7.35f,.23f,.86f,false};
+    Motion m(world,solids);m.setMode(mode);Composition camera;OrbitInput orbit{7.35f,.23f,.86f,false};
     orbit.shoulder=shoulder;if(shoulder)orbit.elevation=.34f;
     float worst=0,step=0;int blockedFrames=0;Framing prev{};TreeFade fade;std::vector<int> streak(trees.size());
     for(int i=0;i<ticks;++i){
@@ -55,7 +56,7 @@ void drive(const Mesh& terrain,const std::vector<TreeRange>& trees,float aspect,
 }
 
 void motionModeMustNotSelectSubjects(){
-    Motion m;
+    Motion m(world,solids);
     m.robot.position={0,0,0};m.rabbit.position={16,0,2};m.robot.yaw=.9f;
     for(bool shoulder:{false,true}){
         OrbitInput o;o.shoulder=shoulder;
@@ -71,20 +72,25 @@ void motionModeMustNotSelectSubjects(){
 }
 
 void checkRabbit(const CameraSubjects& s,const Framing& f,float aspect){
-    require(ndcExtent(s.rabbitFeet+Vec3{0,.4f,0},{.55f,.45f,.55f},f,aspect)<1.f,"rabbit left viewport");
+    auto extent=ndcExtent(s.rabbitFeet+Vec3{0,.4f,0},{.55f,.45f,.55f},f,aspect);
+    if(extent>=1)std::cerr<<"rabbit NDC "<<extent<<" aspect "<<aspect<<" robot "<<s.robotFeet.x<<","<<s.robotFeet.z
+        <<" yaw "<<s.robotYaw<<" rabbit "<<s.rabbitFeet.x<<","<<s.rabbitFeet.z<<" eye "<<f.eye.x<<","<<f.eye.z
+        <<" look "<<f.look.x<<","<<f.look.z<<"\n";
+    require(extent<1.f,"rabbit left viewport");
 }
 void checkRabbitIfAhead(const CameraSubjects& p,const Framing& f,float aspect){
     const Vec3 ahead{std::sin(p.robotYaw),0,std::cos(p.robotYaw)};
     const Vec3 target=normalize(p.rabbitFeet-p.robotFeet);
-    if(dot(target,ahead)>.96f)checkRabbit(p,f,aspect);
+    // The physical boom takes time to get behind a player who reverses.
+    Vec3 mountedAhead=normalize(xz(p.robotFeet-f.eye));
+    if(dot(target,ahead)>.96f&&dot(mountedAhead,ahead)>.91f)checkRabbit(p,f,aspect);
 }
 void manualJourney(float aspect){
-    Motion m;m.setMode(Mode::Manual);LensControls lens(View::Rabbit);Composition cam;
+    Motion m(world,solids);m.setMode(Mode::Manual);LensControls lens(View::Rabbit);Composition cam;
     float prevGap=length(m.robot.position-m.rabbit.position),maxGap=prevGap,minAfter=100,travel=0;
     for(int i=0;i<1200;++i){
         const auto old=m.robot.position;
-        const float s=m.path.nearestDistance(old);
-        m.update(1.f/60,i<420?-m.path.tangentAtDistance(s):m.path.tangentAtDistance(s));
+        m.update(1.f/60,i<420?point(1,0):normalize(xz(m.rabbit.position-old)));
         travel+=length(m.robot.position-old);
         const float gap=length(m.rabbit.position-m.robot.position);
         maxGap=std::max(maxGap,gap);if(i>600)minAfter=std::min(minAfter,gap);
@@ -113,6 +119,22 @@ void manualJourney(float aspect){
     }
     require(travel>30&&maxGap>12&&maxGap-minAfter>3,"manual journey did not separate and approach");
     std::cout<<"manual aspect="<<aspect<<" maxGap="<<maxGap<<" laterGap="<<minAfter<<" travel="<<travel<<'\n';
+}
+void reacquireAfterReversal(){
+    LensControls lens(View::Rabbit);Composition cam;
+    CameraSubjects s{{0,3,0},{0,3,8},0,1};
+    cam.update(s,lens.input(),1.6f,0);
+    s.robotYaw=pi;s.rabbitFeet={0,3,-9};
+    auto before=cam.frame();
+    for(int i=0;i<180;++i){
+        cam.update(s,lens.input(),1.6f,1.f/60);auto f=cam.frame();
+        require(length(f.eye-before.eye)<.24f,"reversal snapped boom");
+        require(ndcExtent(s.robotFeet+Vec3{0,1.32f,0},{},f,1.6f)<1,"lost shoulder in reversal");before=f;
+    }
+    checkRabbit(s,cam.frame(),1.6f);
+    Composition uphill;CameraSubjects up=s;up.robotFeet.y+=8;up.rabbitFeet.y+=8;
+    uphill.update(up,lens.input(),1.6f,0);Composition level;level.update(s,lens.input(),1.6f,0);
+    require(length((uphill.frame().look-level.frame().look)-Vec3{0,8,0})<.001f,"hill height treated as hop");
 }
 void turnAndRecover(){
     CameraSubjects p{{0,0,0},{3,0,1},0,1};LensControls lens(View::Rabbit);Composition cam;
@@ -249,14 +271,15 @@ void fadeSequence(){
 int main() {
     try {
         motionModeMustNotSelectSubjects();
-        Motion initial;std::vector<TreeRange> trees;auto terrain=buildForest(initial.path.samples(),3,2026,&trees);
+        auto chunks=buildCountryside(world,3);
+        auto& near=chunks[WorldMap::chunk(world.robotSpawn)];const auto& terrain=near.mesh;const auto& trees=near.trees;
         for(float aspect:{1.6f,.60f,3.125f}) {
             drive(terrain,trees,aspect,Mode::Chase,420);
             drive(terrain,trees,aspect,Mode::Patrol,1950);
             drive(terrain,trees,aspect,Mode::Chase,420,true);
             manualJourney(aspect);
         }
-        fadeSequence();turnAndRecover();tracksFromRobotShoulder();daylightAndOverview();shoulderIgnoresRabbit();
+        fadeSequence();reacquireAfterReversal();turnAndRecover();tracksFromRobotShoulder();daylightAndOverview();shoulderIgnoresRabbit();
         return 0;
     } catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }
