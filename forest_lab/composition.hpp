@@ -1,5 +1,5 @@
 #pragma once
-#include "forest.hpp"
+#include "geometry.hpp"
 #include <algorithm>
 
 namespace fl {
@@ -14,16 +14,14 @@ struct OrbitInput {
 };
 class Composition {
     bool ready_=false;
-    float heading_=0, pitch_=0, distance_=0, nextPlan_=0;
-    float bearingOffset_=0, lift_=0;
+    float heading_=0, pitch_=0, distance_=0;
     Framing frame_;
 public:
-    void reset(){ready_=false;nextPlan_=bearingOffset_=lift_=0;}
+    void reset(){ready_=false;}
     float heading() const {return heading_;}
     float pitch() const {return pitch_;}
     const Framing& frame()const{return frame_;}
-    void update(const CameraSubjects&,const OrbitInput&,float aspect,float dt,
-                const Mesh&,const std::vector<TreeRange>&);
+    void update(const CameraSubjects&,const OrbitInput&,float aspect,float dt);
 };
 // Shared by the screen-space fit and the actual perspective projection.
 inline float halfFovTangent(float aspect){return std::tan(.42f)/std::min(1.f,aspect);}

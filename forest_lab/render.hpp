@@ -6,9 +6,12 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace fl {
 struct GroundShade;
+struct TreeRange;
+struct TreeFade;
 class Buffer {
     GLuint vao_=0, vbo_=0;
     GLsizei count_=0;
@@ -19,13 +22,16 @@ public:
     ~Buffer();
     void upload(const Mesh& mesh, GLenum usage);
     void draw(GLenum primitive) const;
+    void triangles(std::size_t first,std::size_t last) const;
+    std::size_t count()const{return static_cast<std::size_t>(count_);}
 };
 
 class Renderer {
     struct Font;
     std::unique_ptr<Font> font_;
     GLuint program_=0, grass_=0, canopy_=0;
-    GLint vp_, eye_, style_, lit_, tex_;
+    GLint vp_, eye_, style_, lit_, tex_, alpha_;
+    std::vector<std::size_t> sorted_;
 public:
     Renderer();
     Renderer(const Renderer&)=delete;
@@ -34,6 +40,8 @@ public:
     void setGroundShade(const GroundShade&);
     void begin(const Mat4& vp, Vec3 eye, bool lighting, bool texture);
     void draw(const Buffer& mesh, int style=0, GLenum primitive=GL_TRIANGLES);
+    void opaqueForest(const Buffer&,const std::vector<TreeRange>&,const TreeFade&);
+    void fadedTrees(const Buffer&,const std::vector<TreeRange>&,const TreeFade&,Vec3 eye,Vec3 look);
     void label(Mesh&,float x,float y,float pixels,Color,std::wstring_view);
 };
 

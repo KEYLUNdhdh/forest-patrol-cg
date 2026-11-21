@@ -8,12 +8,14 @@
 #include "lens_controls.hpp"
 #include "render.hpp"
 #include "robot.hpp"
+#include "tree_fade.hpp"
 #include <GLFW/glfw3.h>
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -31,6 +33,8 @@ struct Options {
     bool obj=false,path=false,menu=false,hud=true,light=true,texture=true,showcase=false;
     Mode mode=Mode::Patrol;
     View view=View::Scene;
+    std::optional<float> orbitDegrees;
+    bool opaqueReference=false;
     fs::path capture,asset;
 };
 void help() {
@@ -39,6 +43,8 @@ void help() {
              <<"  --view scene|front|side|top|free|follow  --mode manual|patrol|chase\n"
              <<"  --seconds N  --depth 1..4  --obj  --path  --menu  --arm\n"
              <<"  --no-hud  --no-light  --no-texture  --asset MODEL.obj\n"
+             <<"  --orbit-deg N       initial right-drag bearing for scene or follow\n"
+             <<"  --opaque-reference  capture the same frame without fading (requires --capture)\n"
              <<"  --showcase          27 seconds of 24 fps PPM frames on stdout\n";
 }
 Options args(int argc,char** argv) {
@@ -59,6 +65,8 @@ Options args(int argc,char** argv) {
         if(key=="--capture") o.capture=fs::path(take());
         else if(key=="--asset") o.asset=fs::path(take());
         else if(key=="--seconds") o.seconds=argFloat(take());
+        else if(key=="--orbit-deg") o.orbitDegrees=argFloat(take());
+        else if(key=="--opaque-reference") o.opaqueReference=true;
         else if(key=="--depth") o.depth=argInt(take());
         else if(key=="--size") {
             auto s=take();auto p=s.find('x');if(p==std::string::npos) throw std::runtime_error("Expected WIDTHxHEIGHT");
@@ -87,6 +95,7 @@ Options args(int argc,char** argv) {
         throw std::runtime_error("Size must be 320x240..3600x2200, depth 1..4, and seconds 0..180.");
     }
     if(o.showcase&&!o.capture.empty())throw std::runtime_error("Choose either --showcase or --capture.");
+    if(o.opaqueReference&&o.capture.empty())throw std::runtime_error("--opaque-reference requires --capture.");
     return o;
 }
 fs::path exeDir(const char* argv0) {
@@ -111,12 +120,16 @@ struct Window {
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR,3);
         glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
         glfwWindowHint(GLFW_SAMPLES,4);
+        glfwWindowHint(GLFW_STENCIL_BITS,8);
         const bool interactive=o.capture.empty()&&!o.showcase;
         glfwWindowHint(GLFW_VISIBLE,interactive?GLFW_TRUE:GLFW_FALSE);
         handle=glfwCreateWindow(o.width,o.height,u8"森林巡检 · 计算机图形学实验",nullptr,nullptr);
         if(!handle) throw std::runtime_error("Could not create an OpenGL 3.3 Core window.");
         glfwMakeContextCurrent(handle);
         if(!gladLoadGL((GLADloadfunc)glfwGetProcAddress)){glfwDestroyWindow(handle);throw std::runtime_error("GLAD initialization failed.");}
+        GLint stencilBits=0;
+        glGetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER,GL_STENCIL,GL_FRAMEBUFFER_ATTACHMENT_STENCIL_SIZE,&stencilBits);
+        if(stencilBits<8){glfwDestroyWindow(handle);throw std::runtime_error("Tree fading requires an 8-bit stencil buffer.");}
         glfwSetWindowSizeLimits(handle,320,240,GLFW_DONT_CARE,GLFW_DONT_CARE);
         glfwSwapInterval(interactive?1:0);
     }
@@ -129,6 +142,7 @@ class App {
     Buffer forest_,sky_,actors_,shadow_,route_,guides_,points_,hud_;
     Mesh terrain_;
     std::vector<TreeRange> trees_;
+    TreeFade fade_;
     Robot robot_;
     Motion motion_;
     LensControls lens_;
@@ -175,14 +189,14 @@ class App {
         return {frame.eye,frame.look,{0,1,0},false,0};
     }
     void frameActors(float dt) {
-
         if(!dynamicLens())return;
         int w,h;glfwGetFramebufferSize(w_,&w,&h);
         if(w>0&&h>0)composition_.update(subjects(),lens_.input(),
-                                        float(w)/h,dt,terrain_,trees_);
+                                        float(w)/h,dt);
     }
     void rebuildForest() {
         terrain_=buildForest(motion_.path.samples(),depth_,2026,&trees_);
+        fade_.reset(trees_.size());
         renderer_.setGroundShade(bakeCanopyShade(terrain_,trees_));
         forest_.upload(terrain_,GL_STATIC_DRAW);
     }
@@ -354,7 +368,12 @@ public:
             assetNotice_=L"未找到 OBJ，将显示方块模型";
             std::cerr<<"OBJ unavailable; block robot remains active: "<<error<<'\n';
         } else std::cerr<<"Robot OBJ loaded: "<<path<<'\n';
-        motion_.setMode(o.mode);rebuildForest();buildOverlay();frameActors(0);
+        motion_.setMode(o.mode);
+        if(o.orbitDegrees&&dynamicLens()) {
+            lens_.overrideAngle=true;lens_.heading=std::remainder(*o.orbitDegrees,360.f)*pi/180;
+            lens_.elevation=lens_.view==View::Follow?.34f:LensControls::defaultElevation;
+        }
+        rebuildForest();buildOverlay();frameActors(0);
         Mesh sky;sky.tri({-1,-1,0},{3,-1,0},{-1,3,0},{1,1,1});
         sky_.upload(sky,GL_STATIC_DRAW);
         glfwSetWindowUserPointer(w_,this);
@@ -416,8 +435,12 @@ public:
         }
         if(!paused_)motion_.update(dt,input);
         frameActors(dt);
+        if(!inspection()){
+            const auto c=camera();
+            if(!c.ortho)fade_.update(terrain_,trees_,{c.eye,c.look},subjects(),dt);
+        }
     }
-    void draw(int w,int h) {
+    void draw(int w,int h,bool opaqueReference=false) {
         if(w<=0||h<=0)return;
         const bool inspect=inspection();
         if(inspect)glClearColor(.16f,.24f,.25f,1);
@@ -434,7 +457,8 @@ public:
             if(!c.ortho) {
                 glDepthMask(GL_FALSE);renderer_.draw(sky_,4);glDepthMask(GL_TRUE);
             }
-            renderer_.draw(forest_);
+            if(c.ortho||opaqueReference)renderer_.draw(forest_);
+            else renderer_.opaqueForest(forest_,trees_,fade_);
         }
         Mesh shadow;
         const auto& a=motion_.robot;const auto& rabbit=motion_.rabbit;
@@ -458,6 +482,7 @@ public:
                     obj_,a.gaitPhase,a.gaitStrength,arm_);
         if(!inspect)drawRabbit(actors,translation(rabbit.position)*rotationY(rabbit.yaw));
         actors_.upload(actors,GL_STREAM_DRAW);renderer_.draw(actors_);
+        if(!inspect&&!c.ortho&&!opaqueReference)renderer_.fadedTrees(forest_,trees_,fade_,c.eye,c.look);
         if(hudVisible_)drawHud(w,h);
     }
     void showcaseFrame(int frame) {
@@ -482,7 +507,8 @@ public:
         const auto& a=motion_.robot;
         std::cerr<<std::fixed<<std::setprecision(3)<<"Mode: "<<motion_.status()
             <<"; robot ("<<a.position.x<<", "<<a.position.z<<"); skin "<<(obj_?"OBJ":"block")
-            <<"; depth "<<depth_<<"; path length "<<motion_.path.totalLength()<<'\n';
+            <<"; depth "<<depth_<<"; path length "<<motion_.path.totalLength()
+            <<"; fading trees "<<std::count_if(fade_.states.begin(),fade_.states.end(),[](auto s){return s.opacity<1.f;})<<'\n';
     }
 };
 }
@@ -499,7 +525,7 @@ int main(int argc,char** argv) {
             for(int i=0;i<count;++i)app.tick(1.f/120,false);
             int w,h;glfwGetFramebufferSize(window.handle,&w,&h);
             if(w<=0||h<=0)throw std::runtime_error("Framebuffer is unavailable.");
-            app.draw(w,h);writePpm(o.capture,w,h);app.log();
+            app.draw(w,h,o.opaqueReference);writePpm(o.capture,w,h);app.log();
             std::cerr<<"Saved "<<w<<'x'<<h<<" to "<<o.capture<<'\n';
         } else if(o.showcase) {
 #ifdef _WIN32

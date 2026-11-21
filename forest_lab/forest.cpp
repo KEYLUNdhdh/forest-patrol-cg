@@ -443,39 +443,6 @@ GroundShade bakeCanopyShade(const Mesh& mesh,const std::vector<TreeRange>& trees
     return shade;
 }
 
-Vec3 clearCamera(const Mesh& mesh,const std::vector<TreeRange>& ranges,Vec3 target,Vec3 eye) {
-    const Vec3 ray=eye-target;
-    const float distance=length(ray);
-    if(distance<0.1f)return eye;
-    const Vec3 dir=ray/distance;
-    float hit=distance;
-    const auto intersects=[&](const TreeRange& r) {
-        float near=0,far=hit;
-        const auto axis=[&](float p,float d,float lo,float hi) {
-            if(std::abs(d)<1e-6f)return p>=lo&&p<=hi;
-            float a=(lo-p)/d,b=(hi-p)/d;
-            if(a>b)std::swap(a,b);
-            near=std::max(near,a);far=std::min(far,b);
-            return near<=far;
-        };
-        return axis(target.x,dir.x,r.min.x,r.max.x)&&axis(target.y,dir.y,r.min.y,r.max.y)
-            &&axis(target.z,dir.z,r.min.z,r.max.z);
-    };
-    for(const auto& range:ranges) {
-        if(!intersects(range))continue;
-        for(auto i=range.first;i<range.last;i+=3) {
-            const Vec3 a=mesh.vertices[i].pos,b=mesh.vertices[i+1].pos,c=mesh.vertices[i+2].pos;
-            const Vec3 ab=b-a,ac=c-a,p=cross(dir,ac);
-            const float det=dot(ab,p);
-            if(std::abs(det)<1e-6f)continue;
-            const Vec3 s=target-a,q=cross(s,ab);
-            const float u=dot(s,p)/det,v=dot(dir,q)/det,t=dot(ac,q)/det;
-            if(u>=0&&v>=0&&u+v<=1&&t>0.01f&&t<hit)hit=t;
-        }
-    }
-    return hit<distance?target+dir*std::max(0.35f,hit-0.42f):eye;
-}
-
 Mesh buildForest(const std::vector<Vec3>& closedPath, int depth, unsigned seed, std::vector<TreeRange>* treeRanges) {
     Mesh m;
     if(treeRanges)treeRanges->clear();

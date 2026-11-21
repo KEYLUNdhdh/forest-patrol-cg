@@ -30,17 +30,14 @@ float fit(const Bounds& bounds,Vec3 focus,const ShotAxis& basis,float aspect,flo
     }
     return need;
 }
-float obstruction(const Mesh& mesh,const std::vector<TreeRange>& trees,Vec3 point,Vec3 eye){
-    return length(clearCamera(mesh,trees,point,eye)-eye);
-}
+
 }
 float compositionFarPlane(const Framing& frame,const CameraSubjects& subjects){
     // Bounding spheres beyond the two feet cover the models even at steep pitch.
     return std::max({95.f,length(subjects.robotFeet-frame.eye)+3.f*subjects.scale,
                      length(subjects.rabbitFeet-frame.eye)+2.f})+1.f;
 }
-void Composition::update(const CameraSubjects& subjects,const OrbitInput& user,float aspect,float dt,
-                         const Mesh& mesh,const std::vector<TreeRange>& trees){
+void Composition::update(const CameraSubjects& subjects,const OrbitInput& user,float aspect,float dt){
     if(aspect<=0)return;
     dt=std::clamp(dt,0.f,.1f);
     const Vec3 a=subjects.robotFeet,b=subjects.rabbitFeet;
@@ -67,59 +64,15 @@ void Composition::update(const CameraSubjects& subjects,const OrbitInput& user,f
     auto range=[&](const ShotAxis& axis){
         return std::max(baseDistance,bothFit(axis,.78f,.71f));
     };
-    // Branch searches are bounded and infrequent. Small framing changes or
-    // a neighbouring branch brushing the screen edge do not trigger a cut.
-    nextPlan_-=dt;
-    if(!ready_||nextPlan_<=0){
-        nextPlan_=.16f;
-        auto cost=[&](float offset,float lift){
-            const float pitch=std::clamp(user.elevation+lift,.05f,1.48f);
-            const auto axis=axes(preferred+offset,pitch);
-            const auto eye=frame_.look+axis.back*range(axis);
-            const float rootBlock=obstruction(mesh,trees,robot.center,eye);
-            const float bunnyBlock=obstruction(mesh,trees,rabbit.center,eye);
-            return 3.f*std::max(rootBlock,bunnyBlock)+.85f*std::abs(offset)+1.8f*lift
-                 +.42f*std::abs(offset-bearingOffset_)+.55f*std::abs(lift-lift_);
-        };
-        float bestOff=user.userHeading?0.f:bearingOffset_,bestLift=lift_,best=cost(bestOff,bestLift);
-        const float normal=cost(0,0);
-        if(normal<.01f||normal+.10f<best){best=normal;bestOff=bestLift=0;}
-        if(best>.18f){
-            for(float up:{0.f,.24f,.54f,.85f})for(float side:{0.f,-.45f,.45f,-.90f,.90f}){
-                if(user.userHeading && side!=0.f)continue;
-                const float s=cost(side,up);
-                if(s+.10f<best){best=s;bestOff=side;bestLift=up;}
-            }
-        }
-        bearingOffset_=bestOff;lift_=bestLift;
-    }
-    const float yawGoal=preferred+bearingOffset_, pitchGoal=std::clamp(user.elevation+lift_,.05f,1.48f);
+    const float yawGoal=preferred, pitchGoal=std::clamp(user.elevation,.05f,1.48f);
     heading_=ready_?stepAngle(heading_,yawGoal,dt,1.9f):yawGoal;
     pitch_=ready_?stepAngle(pitch_,pitchGoal,dt,1.25f):pitchGoal;
     auto basis=axes(heading_,pitch_);
     const float ideal=range(basis);
     const float response=ideal>distance_?7.f:3.f;
     distance_=ready_?distance_+(ideal-distance_)*(-std::expm1(-response*dt)):ideal;
-    // Smoothing gets the inner safe rectangle. Resizing, zooming and a
-    // collision pull-in must still respect the larger hard viewport rectangle.
-    float minimum=bothFit(basis,.95f,.94f);
-    distance_=std::max(distance_,minimum);
-    const Vec3 desired=frame_.look+basis.back*distance_;
-    float safe=length(clearCamera(mesh,trees,frame_.look,desired)-frame_.look);
-    if(safe<minimum){
-        // Pulling straight in would crop a subject. Try a higher clear ray
-        // on this same bearing, retaining the user's azimuth when dragging.
-        for(float h=pitch_;h<1.48f;){
-            h=std::min(1.48f,h+.07f);
-            auto alt=axes(heading_,h);
-            float floor=bothFit(alt,.95f,.94f), d=std::max(distance_,floor);
-            float available=length(clearCamera(mesh,trees,frame_.look,frame_.look+alt.back*d)-frame_.look);
-            if(available>=floor-.0001f){
-                basis=alt;pitch_=h;minimum=floor;safe=available;break;
-            }
-        }
-    }
-    distance_=std::max(minimum,std::min(distance_,safe));
+    // Only the viewport fit may override the smoothed distance.
+    distance_=std::max(distance_,bothFit(basis,.95f,.94f));
     frame_.eye=frame_.look+basis.back*distance_;
     ready_=true;
 }

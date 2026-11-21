@@ -1,6 +1,7 @@
 #include <windows.h>
 #include "render.hpp"
 #include "forest.hpp"
+#include "tree_fade.hpp"
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -36,6 +37,7 @@ uniform sampler2D detail;
 uniform sampler2D canopyShade;
 uniform float shadeHalfExtent;
 uniform sampler2D uiFont;
+uniform float treeAlpha;
 out vec4 outColor;
 const vec3 haze=vec3(.85,.875,.805);
 const vec3 sunlight=vec3(-.54,.74,-.40);
@@ -87,7 +89,7 @@ void main(){
         }
     }
     float fog=smoothstep(10.,47.,dist);
-    outColor=vec4(mix(result,vec3(.63,.76,.725),fog*.88),1);
+    outColor=vec4(mix(result,vec3(.63,.76,.725),fog*.88),treeAlpha);
 }
 )GLSL";
 
@@ -187,6 +189,9 @@ void Buffer::upload(const Mesh& data, GLenum usage) {
 void Buffer::draw(GLenum primitive) const {
     if(count_) { glBindVertexArray(vao_);glDrawArrays(primitive,0,count_); }
 }
+void Buffer::triangles(std::size_t first,std::size_t last) const{
+    if(last>first){glBindVertexArray(vao_);glDrawArrays(GL_TRIANGLES,static_cast<GLint>(first),static_cast<GLsizei>(last-first));}
+}
 Renderer::Renderer():font_(std::make_unique<Font>()) {
     const auto v=shader(GL_VERTEX_SHADER,vert);
     GLuint f=0;
@@ -202,6 +207,7 @@ Renderer::Renderer():font_(std::make_unique<Font>()) {
     vp_=glGetUniformLocation(program_,"vp");eye_=glGetUniformLocation(program_,"eye");
     style_=glGetUniformLocation(program_,"style");lit_=glGetUniformLocation(program_,"lighting");tex_=glGetUniformLocation(program_,"useTexture");
     glUseProgram(program_);glUniform1i(glGetUniformLocation(program_,"uiFont"),1);
+    alpha_=glGetUniformLocation(program_,"treeAlpha");glUniform1f(alpha_,1.f);
     glUniform1i(glGetUniformLocation(program_,"canopyShade"),2);
     glUniform1f(glGetUniformLocation(program_,"shadeHalfExtent"),GroundShade::halfExtent);
     std::array<unsigned char,64*64> pixels{};
@@ -234,6 +240,43 @@ void Renderer::begin(const Mat4& vp,Vec3 eye,bool lighting,bool texture) {
     glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,grass_);
 }
 void Renderer::draw(const Buffer& mesh,int style,GLenum primitive){glUniform1i(style_,style);mesh.draw(primitive);}
+void Renderer::opaqueForest(const Buffer& mesh,const std::vector<TreeRange>& trees,const TreeFade& fade){
+    glUniform1i(style_,0);
+    std::size_t start=0;
+    for(std::size_t i=0;i<trees.size();++i)if(fade.states[i].opacity<1.f){
+        mesh.triangles(start,trees[i].first);start=trees[i].last;
+    }
+    mesh.triangles(start,mesh.count());
+}
+void Renderer::fadedTrees(const Buffer& mesh,const std::vector<TreeRange>& trees,const TreeFade& fade,Vec3 eye,Vec3 look){
+    sorted_.clear();
+    for(std::size_t i=0;i<trees.size();++i)if(fade.states[i].opacity<1.f)sorted_.push_back(i);
+    if(sorted_.empty())return;
+    const Vec3 forward=normalize(look-eye);
+    auto depth=[&](std::size_t i){return dot((trees[i].min+trees[i].max)*.5f-eye,forward);};
+    std::stable_sort(sorted_.begin(),sorted_.end(),[&](auto a,auto b){return depth(a)>depth(b);});
+    // Each tree is one translucent shell. Find its front depth per sample,
+    // then consume its stencil mark on the first equal-depth colour fragment.
+    // Occluded leaves and duplicated/coplanar triangles cannot accumulate alpha.
+    glUniform1i(style_,0);glEnable(GL_STENCIL_TEST);glStencilMask(0xff);
+    glClearStencil(0);glClear(GL_STENCIL_BUFFER_BIT);
+    glBlendFuncSeparate(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA);
+    int mark=0;
+    for(auto i:sorted_){
+        if(++mark>255){glClear(GL_STENCIL_BUFFER_BIT);mark=1;}
+        const auto& t=trees[i];
+        glDisable(GL_BLEND);glColorMask(GL_FALSE,GL_FALSE,GL_FALSE,GL_FALSE);
+        glDepthFunc(GL_LESS);glDepthMask(GL_TRUE);
+        glStencilFunc(GL_ALWAYS,mark,0xff);glStencilOp(GL_KEEP,GL_KEEP,GL_REPLACE);
+        mesh.triangles(t.first,t.last);
+        glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);glDepthMask(GL_FALSE);glDepthFunc(GL_EQUAL);
+        glStencilFunc(GL_EQUAL,mark,0xff);glStencilOp(GL_KEEP,GL_KEEP,GL_ZERO);
+        glEnable(GL_BLEND);glUniform1f(alpha_,fade.states[i].opacity);
+        mesh.triangles(t.first,t.last);
+    }
+    glUniform1f(alpha_,1.f);glDisable(GL_BLEND);glDisable(GL_STENCIL_TEST);
+    glDepthMask(GL_TRUE);glDepthFunc(GL_LESS);
+}
 void panel(Mesh& mesh,float x,float y,float w,float h,Color color) {
     mesh.quad({x,y,0},{x+w,y,0},{x+w,y+h,0},{x,y+h,0},color);
 }
