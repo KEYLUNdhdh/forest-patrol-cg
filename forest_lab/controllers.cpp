@@ -5,11 +5,9 @@ namespace {
 float yaw(Vec3 v){return std::atan2(v.x,v.z);}
 Vec3 dir(float a){return point(std::sin(a),std::cos(a));}
 float turn(float a,float b,float max){return a+std::clamp(std::remainder(b-a,2*pi),-max,max);}
-struct Leg{int edge;bool reverse;};
-constexpr Leg trip[]={{2,false},{3,false},{3,true},{2,true},{1,false},{1,true},{4,false},{4,true}};
 }
 void RabbitController::reset(unsigned seed){*this=RabbitController{};rng.seed(seed);heading=-2.3f;}
-Vec3 RabbitController::step(float dt,Vec3 at,Vec3 robot,const CollisionWorld& solid,bool guided,Vec3 guide){
+Vec3 RabbitController::step(float dt,Vec3 at,Vec3 robot,const CollisionWorld& solid,bool guided,Vec3 guide,float speedFactor){
     auto set=[&](RabbitState s){if(state!=s){state=s;stateTime=0;}};
     stateTime+=dt;float d=gap(at,robot);
     switch(state){
@@ -30,6 +28,7 @@ Vec3 RabbitController::step(float dt,Vec3 at,Vec3 robot,const CollisionWorld& so
     float pace=state==RabbitState::Alert?0.f:state==RabbitState::Flee?2.75f:1.12f;
     if(state==RabbitState::Flee)desired=normalize(xz(at-robot))+dir(heading)*.32f;
     if(guided){desired=normalize(xz(guide-at));pace=gap(at,guide)>.45f?3.85f:0;set(RabbitState::Flee);}
+    pace*=speedFactor;
     for(Vec3 axis:{point(1,0),point(-1,0),point(0,1),point(0,-1)})
         desired=desired-axis*std::clamp((dot(at,axis)-50.f)*.23f,0.f,2.f);
     const float aim=yaw(desired);float selected=aim,best=-1e10f;
@@ -73,7 +72,7 @@ void PatrolController::enter(Vec3 at,const RoadGraph& roads,Navigator& nav,float
     for(auto& n:roads.nodes)if(n.id!=Place::West)nodes.push_back(&n);
     std::stable_sort(nodes.begin(),nodes.end(),[&](auto a,auto b){return gap(at,a->p)<gap(at,b->p);});
     for(auto n:nodes)if(nav.plan(at,n->p,radius).complete()){joinNode=n->id;break;}
-    for(int i=0;i<8;++i){auto l=trip[i];auto& e=roads.edges[l.edge];
+    for(int i=0;i<static_cast<int>(trip.size());++i){auto l=trip[i];auto& e=roads.edges[l.edge];
         if((l.reverse?e.to:e.from)==joinNode){leg=i;break;}}
 }
 Vec3 PatrolController::steer(float dt,Vec3 at,float r,const WorldMap& w,const CollisionWorld& c,Navigator& nav,RouteFollower& f){
@@ -87,7 +86,7 @@ Vec3 PatrolController::steer(float dt,Vec3 at,float r,const WorldMap& w,const Co
     // Advance arc length only as the body reaches its current lookahead.
     while(metres<e.length()&&gap(at,sample(metres))<.72f)metres=std::min(e.length(),metres+.15f);
     if(metres>=e.length()&&gap(at,sample(metres))<.15f){
-        lastPlace=l.reverse?e.from:e.to;++visits;leg=(leg+1)%8;metres=0;return {};
+        lastPlace=l.reverse?e.from:e.to;++visits;leg=(leg+1)%trip.size();metres=0;return {};
     }
     return xz(sample(metres>=e.length()?e.length():metres)-at);
 }

@@ -160,7 +160,10 @@ class App {
     std::array<Buffer,64> chunkBuffers_;
     std::array<TreeFade,64> fades_;
     std::array<bool,64> activeFade_{};
-    Buffer horizon_,sky_,actors_,shadow_,route_,guides_,points_,hud_;
+    Buffer horizon_,sky_,actors_,shadow_,route_,rabbitTrack_,rabbitTip_,guides_,points_,hud_;
+    std::uint64_t trailRevision_=0;
+    bool guidesVisible_=false;
+    static constexpr Color patrolInk{.13f,.94f,.93f},rabbitInk{1.f,.34f,.70f};
     Robot robot_;
     LensControls lens_;
     Daylight daylight_;
@@ -181,9 +184,10 @@ class App {
     struct Camera {Vec3 eye,look,up;bool ortho;float extent;};
     struct Button {const wchar_t* label; int action; bool active=false;};
     enum {Menu=1000, Manual, Patrol, Chase, Skin, Wave, Path, DepthDown, DepthUp,
-          Light, Texture, Pause, Reset, Quit, RabbitView, Front, Side, Top, Free, Follow, Overview, TimeSwitch, FarmRun};
+          Light, Texture, Pause, Reset, Quit, RabbitView, Front, Side, Top, Free, Follow, Overview, TimeSwitch, FarmRun,
+          Guides, RobotSpeedRow, RabbitSpeedRow, RobotSlower, RobotFaster, RabbitSlower, RabbitFaster};
     static Vec3 yawDir(float angle){return {std::sin(angle),0,std::cos(angle)};}
-    bool inspection() const {return lens_.view==View::Front||lens_.view==View::Side||(lens_.view==View::Top&&!path_);}
+    bool inspection() const {return lens_.view==View::Front||lens_.view==View::Side||(lens_.view==View::Top&&!path_&&!guidesVisible_);}
     bool dynamicLens()const{return lens_.dynamic();}
     CameraSubjects subjects()const{
         return {motion_.robot.position,motion_.rabbit.feet(),motion_.robot.yaw+turn_,actorScale_,motion_.rabbit.yaw,motion_.rabbit.hop};
@@ -201,7 +205,7 @@ class App {
         if(lens_.view==View::Front)return {p+7*forward,p,{0,1,0},true,1.62f*actorScale_};
         if(lens_.view==View::Side)return {p+7*right,p,{0,1,0},true,1.62f*actorScale_};
         if(lens_.view==View::Top) {
-            if(path_)return {{0,100,0},{0,0,0},{0,0,-1},true,67.f};
+            if(path_||guidesVisible_)return {{0,100,0},{0,0,0},{0,0,-1},true,67.f};
             return {p+Vec3{0,10,0},p,forward,true,2.05f*actorScale_};
         }
         if(lens_.view==View::Free) {
@@ -232,15 +236,43 @@ class App {
         }
         renderer_.setGroundShade(bakeGround(world_,chunks_));
     }
+    static void ribbon(Mesh& mesh,Vec3 a,Vec3 b,float width,float lift,Color color){
+        Vec3 delta=xz(b-a);float dist=length(delta);
+        if(dist<.0001f)return;
+        Vec3 side=point(-delta.z,delta.x)*(width/dist);
+        a.y+=lift;b.y+=lift;
+        mesh.quad(a+side,b+side,b-side,a-side,color);
+    }
+    void drawPaths(){
+        renderer_.draw(route_,1);
+        const auto& trail=motion_.rabbitTrail();
+        const auto& samples=trail.points();
+        if(trailRevision_!=trail.revision()){
+            Mesh mesh;
+            for(size_t i=1;i<samples.size();++i)
+                ribbon(mesh,samples[i-1],samples[i],.17f,.105f,rabbitInk);
+            rabbitTrack_.upload(mesh,GL_DYNAMIC_DRAW);
+            trailRevision_=trail.revision();
+        }
+        renderer_.draw(rabbitTrack_,1);
+        // Join the most recent stored sample to the rabbit's actual feet.
+        Mesh tip;ribbon(tip,samples.back(),motion_.rabbit.position,.17f,.105f,rabbitInk);
+        if(!tip.vertices.empty()){rabbitTip_.upload(tip,GL_STREAM_DRAW);renderer_.draw(rabbitTip_,1);}
+    }
     void buildOverlay() {
         Mesh route,lines,points;
-        for(const auto& edge:world_.roads.edges){
-        const auto& samples=edge.samples;
-        for(std::size_t i=1;i<samples.size();++i) {
-            Vec3 a=WorldMap::ground(samples[i-1])+Vec3{0,.034f,0};Vec3 b=WorldMap::ground(samples[i])+Vec3{0,.034f,0};
-            Vec3 dir=normalize(b-a);Vec3 width={-dir.z*.028f,0,dir.x*.028f};
-            route.quad(a-width,b-width,b+width,a+width,{0.19f,.94f,.85f});
+        std::vector<bool> drawn(world_.roads.edges.size());
+        for(auto leg:PatrolController::trip){
+            if(drawn[leg.edge])continue; // out-and-back legs share one line
+            drawn[leg.edge]=true;
+            const auto& edge=world_.roads.edges[leg.edge];
+            for(float s=0;s<edge.length();s+=1.6f){
+                float end=std::min(s+1.14f,edge.length());
+                for(float t=s;t<end;t+=.32f)
+                    ribbon(route,WorldMap::ground(edge.at(t)),WorldMap::ground(edge.at(std::min(t+.32f,end))),.21f,.058f,patrolInk);
+            }
         }
+        for(const auto& edge:world_.roads.edges){
         const auto& controls=edge.controls;
         for(std::size_t k=0;k+3<controls.size();k+=4) {
             for(std::size_t i=k;i<k+4;++i) {
@@ -259,7 +291,9 @@ class App {
     }
     std::vector<Button> buttons() const {
         return {{L"手动控制",Manual,motion_.mode==Mode::Manual},{L"自动巡逻",Patrol,motion_.mode==Mode::Patrol},
-                {L"追赶兔子",Chase,motion_.mode==Mode::Chase},{L"切换机器人模型",Skin,obj_},{L"抬起右臂",Wave,arm_!=0},{L"贝塞尔轨迹",Path,path_},
+                {L"追赶兔子",Chase,motion_.mode==Mode::Chase},{L"机器人速度",RobotSpeedRow},{L"兔子速度",RabbitSpeedRow},
+                {L"双路径  [B]",Path,path_},{L"贝塞尔控制多边形  [G]",Guides,guidesVisible_},
+                {L"切换机器人模型",Skin,obj_},{L"抬起右臂",Wave,arm_!=0},
                 {L"人物越肩追兔  [1]",RabbitView,lens_.view==View::Rabbit},{L"正视 / 侧视 / 顶视",Front,lens_.view>=View::Front&&lens_.view<=View::Top},
                 {L"自由相机",Free,lens_.view==View::Free},{L"偏肩跟随镜头  [6]",Follow,lens_.view==View::Follow},
                 {L"上帝视角  [7]",Overview,lens_.view==View::Overview},
@@ -276,6 +310,9 @@ class App {
         case Skin:if(loaded_) obj_=!obj_;break;
         case Wave:arm_=arm_==0?.95f:0;break;
         case Path:path_=!path_;break;
+        case Guides:guidesVisible_=!guidesVisible_;break;
+        case RobotSlower:case RobotFaster:motion_.adjustSpeed(Mover::Robot,cmd==RobotSlower?-1:1);break;
+        case RabbitSlower:case RabbitFaster:motion_.adjustSpeed(Mover::Rabbit,cmd==RabbitSlower?-1:1);break;
         case DepthDown:if(depth_>1){--depth_;rebuildForest();}break;
         case DepthUp:if(depth_<4){++depth_;rebuildForest();}break;
         case Light:light_=!light_;break;case Texture:texture_=!texture_;break;
@@ -316,7 +353,8 @@ class App {
             m.vertices.push_back({ring(2*pi*(i+1)/22),n,col});
         }
     }
-    float uiScale(int w,int h) const {return std::clamp(std::min(h/750.f,w/510.f),.50f,1.50f);}
+    float uiScale(int w,int h) const {return std::clamp(std::min(h/750.f,w/510.f),.40f,1.50f);}
+    std::wstring rateLabel(Mover who)const{return std::to_wstring(int(motion_.speedFactor(who)*100))+L"%";}
     float menuX(int w,float scale)const{return w-208*scale;}
     void drawHud(int w,int h,const Mat4& sceneVP) {
         Mesh m;
@@ -336,8 +374,8 @@ class App {
                 panel(m,p.x-2.5f*s,p.z-2.5f*s,5*s,5*s,col);};
             pin(motion_.robot.position,{1,.60f,.16f});pin(motion_.rabbit.position,{1,.94f,.80f});
         }
-        panel(m,pad,pad,260*s,95*s,bg);
-        panel(m,pad,pad,3*s,95*s,green);
+        panel(m,pad,pad,260*s,113*s,bg);
+        panel(m,pad,pad,3*s,113*s,green);
         const auto timeLabel=daylight_.nightTarget()?(daylight_.blend()<.99f?L"入夜中":L"夜间"):
                                                    (daylight_.blend()>.01f?L"天亮中":L"白天");
         renderer_.label(m,pad+15*s,pad+9*s,12.f*s,green,std::wstring(L"计算机图形学实验  /  ")+timeLabel);
@@ -358,7 +396,8 @@ class App {
             for(auto& n:world_.roads.nodes)if(gap(n.p,motion_.robot.position)<2.4f){status=n.name;break;}
         }
         renderer_.label(m,pad+15*s,pad+72*s,14.f*s,green,status);
-        if(!assetNotice_.empty())renderer_.label(m,pad,pad+105*s,14.f*s,{1,.61f,.35f},assetNotice_);
+        renderer_.label(m,pad+15*s,pad+93*s,13.f*s,sub,L"机器人 "+rateLabel(Mover::Robot)+L"    兔子 "+rateLabel(Mover::Rabbit));
+        if(!assetNotice_.empty())renderer_.label(m,pad,pad+117*s,14.f*s,{1,.61f,.35f},assetNotice_);
 
         float x=menuX(w,s);
         panel(m,x,pad,194*s,32*s,bg);
@@ -370,6 +409,14 @@ class App {
             panel(m,x+10*s,pad+64*s,174*s,s,line);
             for(std::size_t i=0;i<rows.size();++i) {
                 float y=pad+(71+19*static_cast<float>(i))*s;
+                if(rows[i].action==RobotSpeedRow||rows[i].action==RabbitSpeedRow){
+                    Mover who=rows[i].action==RobotSpeedRow?Mover::Robot:Mover::Rabbit;
+                    renderer_.label(m,x+12*s,y+s,13*s,paper,rows[i].label);
+                    panel(m,x+86*s,y,24*s,17*s,line);panel(m,x+158*s,y,24*s,17*s,line);
+                    renderer_.label(m,x+93*s,y,15*s,green,L"−");renderer_.label(m,x+165*s,y,15*s,green,L"+");
+                    renderer_.label(m,x+115*s,y+s,13*s,paper,rateLabel(who));
+                    continue;
+                }
                 if(rows[i].active)panel(m,x+6*s,y,182*s,17*s,line);
                 renderer_.label(m,x+12*s,y+1*s,14.f*s,rows[i].active?green:paper,std::wstring(rows[i].active?L"● ":L"    ")+rows[i].label);
             }
@@ -380,7 +427,12 @@ class App {
             panel(m,pad,h-pad-31*s,std::min(float(w)-2*pad,552*s),31*s,bg);
             renderer_.label(m,pad+10*s,h-pad-25*s,14.f*s,paper,hint);
         }
-        if(path_&&!inspection()&&w>480*s)renderer_.label(m,pad,h-pad-53*s,14.f*s,green,L"青色：贝塞尔轨迹    黄色：控制多边形");
+        if(path_&&!inspection()){
+            float y=h-pad-57*s;
+            panel(m,pad,y,254*s,22*s,bg);
+            renderer_.label(m,pad+9*s,y+2*s,13*s,patrolInk,L"虚线：机器人预设巡逻");
+            renderer_.label(m,pad+144*s,y+2*s,13*s,rabbitInk,L"实线：兔子足迹");
+        }
 
         auto projection=identity();projection.m[0]=2.f/w;projection.m[5]=-2.f/h;
         projection.m[12]=-1;projection.m[13]=1;
@@ -399,7 +451,14 @@ class App {
         if(y>=pad&&y<pad+32*s){action(Menu);return;}
         if(menu_&&y>=pad+71*s) {
             const auto rows=buttons();const auto row=static_cast<std::size_t>((y-pad-71*s)/(19*s));
-            if(row<rows.size()&&std::fmod((y-pad)/s-71,19)<17) action(rows[row].action);
+            if(row<rows.size()&&std::fmod((y-pad)/s-71,19)<17){
+                int cmd=rows[row].action;
+                if(cmd==RobotSpeedRow||cmd==RabbitSpeedRow){
+                    float dx=float((x-mx)/s);
+                    if(dx>=86&&dx<110)action(cmd==RobotSpeedRow?RobotSlower:RabbitSlower);
+                    if(dx>=158&&dx<182)action(cmd==RobotSpeedRow?RobotFaster:RabbitFaster);
+                }else action(cmd);
+            }
         }
     }
     void onKey(int key){
@@ -408,7 +467,10 @@ class App {
         case GLFW_KEY_TAB:action(Menu);break; case GLFW_KEY_M:action(Manual);break;
         case GLFW_KEY_SPACE:action(Patrol);break; case GLFW_KEY_C:action(Chase);break;
         case GLFW_KEY_O:action(Skin);break;case GLFW_KEY_F:action(Wave);break;
-        case GLFW_KEY_B:action(Path);break;case GLFW_KEY_LEFT_BRACKET:action(DepthDown);break;case GLFW_KEY_RIGHT_BRACKET:action(DepthUp);break;
+        case GLFW_KEY_B:action(Path);break;case GLFW_KEY_G:action(Guides);break;
+        case GLFW_KEY_J:action(RobotSlower);break;case GLFW_KEY_K:action(RobotFaster);break;
+        case GLFW_KEY_U:action(RabbitSlower);break;case GLFW_KEY_I:action(RabbitFaster);break;
+        case GLFW_KEY_LEFT_BRACKET:action(DepthDown);break;case GLFW_KEY_RIGHT_BRACKET:action(DepthUp);break;
         case GLFW_KEY_L:action(Light);break;case GLFW_KEY_T:action(Texture);break;
         case GLFW_KEY_P:action(Pause);break;case GLFW_KEY_R:action(Reset);break;
         case GLFW_KEY_H:hudVisible_=!hudVisible_;break;
@@ -534,7 +596,7 @@ public:
                         dynamicLens()?compositionFarPlane(composition_.frame(),subjects(),lens_.view==View::Follow):250.f);
         const auto vp=projection*lookAt(c.eye,c.look,c.up);
         std::vector<TreeDraw> transparent;
-        renderer_.begin(vp,c.eye,light_,texture_,night,lens_.view==View::Overview);
+        renderer_.begin(vp,c.eye,light_,texture_,night,c.ortho&&!inspect);
         if(!inspect){
             if(!c.ortho) {
                 glDepthMask(GL_FALSE);renderer_.draw(sky_,4);glDepthMask(GL_TRUE);
@@ -562,9 +624,8 @@ public:
             glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDepthMask(GL_FALSE);
             renderer_.draw(shadow_,2);glDepthMask(GL_TRUE);glDisable(GL_BLEND);
         }
-        if(path_&&!inspect) {
-            renderer_.draw(route_,1);renderer_.draw(guides_,1,GL_LINES);renderer_.draw(points_,1);
-        }
+        if(path_&&!inspect)drawPaths();
+        if(guidesVisible_&&!inspect){renderer_.draw(guides_,1,GL_LINES);renderer_.draw(points_,1);}
         Mesh actors;actors.vertices.reserve(12000);
         if(inspect) {
             Mesh pedestal;
@@ -604,6 +665,7 @@ public:
             auto p=motion_.follower.route.points[i];remaining+=gap(prev,p);prev=p;
         }
         std::cerr<<std::fixed<<std::setprecision(3)<<"Mode: "<<motion_.status()
+            <<"; speed robot="<<motion_.speedFactor(Mover::Robot)<<" rabbit="<<motion_.speedFactor(Mover::Rabbit)
             <<"; robot ("<<a.position.x<<", "<<a.position.z<<"); skin "<<(obj_?"OBJ":"block")
             <<"; depth "<<depth_<<"; rabbit ("<<motion_.rabbit.position.x<<", "<<motion_.rabbit.position.z<<")"
             <<"; rabbit state "<<states[static_cast<int>(motion_.bunny.state)]<<"; remaining "<<remaining

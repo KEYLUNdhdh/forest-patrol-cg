@@ -8,6 +8,8 @@ void Motion::reset(bool farmRun){
     bunny.reset(seed_);patrol={};follower.clear();
     robot={WorldMap::ground(world_.robotSpawn),-2.49f};
     rabbit={WorldMap::ground(farmRun?point(-22,-10):world_.rabbitSpawn),bunny.heading};
+    speedSteps_={4,4};
+    rabbitTrail_.reset(rabbit.position);
     motionYaw_=robot.yaw;
 }
 void Motion::setMode(Mode next){
@@ -17,6 +19,10 @@ void Motion::setMode(Mode next){
     mode=next;chaseState=ChaseState::Seeking;follower.clear();
     if(mode==Mode::Patrol)patrol.enter(robot.position,world_.roads,nav_,radius_);
     if(mode==Mode::Chase&&farmRun_)guideReleased_=true;
+}
+void Motion::adjustSpeed(Mover actor,int steps){
+    auto& value=speedSteps_[static_cast<size_t>(actor)];
+    value=std::clamp(value+std::clamp(steps,-8,8),1,8);
 }
 bool Motion::setScale(float s){
     float r=s*.5f;if(std::abs(radius_-r)<1e-6f)return true;
@@ -40,8 +46,9 @@ void Motion::tick(float dt,Vec3 input){
     headStart_=std::max(0.f,headStart_-dt);
     const Vec3 old=rabbit.position;
     if(!farmRun_||guideReleased_){
-        auto v=bunny.step(dt,old,robot.position,solid_,farmRun_,world_.roads.node(Place::Meadow).p);
+        auto v=bunny.step(dt,old,robot.position,solid_,farmRun_,world_.roads.node(Place::Meadow).p,speedFactor(Mover::Rabbit));
         rabbit.position=solid_.moveAndSlide(old,v*dt,.24f);
+        rabbitTrail_.record(rabbit.position);
     }
     Vec3 rv=xz(rabbit.position-old);float ds=length(rv);
     if(ds>.00001f)rotate(rabbit.yaw,std::atan2(rv.x,rv.z),6);
@@ -57,6 +64,7 @@ void Motion::tick(float dt,Vec3 input){
         chaseState=follower.waiting()?ChaseState::WaitingForAccess:ChaseState::Pursuing;
         maxSpeed=4.1f;
     }
+    maxSpeed*=speedFactor(Mover::Robot);
     float distance=length(wish);if(distance<.001f)maxSpeed=0;
     ease(robotSpeed_,maxSpeed, maxSpeed<robotSpeed_?9.f:5.5f);
     if(distance>.001f){

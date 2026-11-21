@@ -8,7 +8,7 @@ struct RabbitController {
     RabbitState state=RabbitState::Wander;
     float heading=0,omega=0,intent=0,noiseTime=0,stateTime=0,speed=0;
     void reset(unsigned seed);
-    Vec3 step(float dt,Vec3 at,Vec3 robot,const CollisionWorld&,bool guided,Vec3 guide);
+    Vec3 step(float dt,Vec3 at,Vec3 robot,const CollisionWorld&,bool guided,Vec3 guide,float speedFactor=1.f);
 };
 struct RouteFollower {
     PathResult route;
@@ -23,6 +23,9 @@ struct RouteFollower {
     bool waiting()const{return initialized&&!route.complete()&&next>=route.points.size();}
 };
 struct PatrolController {
+    struct Leg {int edge;bool reverse;};
+    // One itinerary drives both movement and the planned-route overlay.
+    static constexpr std::array<Leg,8> trip{{{2,false},{3,false},{3,true},{2,true},{1,false},{1,true},{4,false},{4,true}}};
     int leg=0;
     float metres=0;
     bool joining=true;
