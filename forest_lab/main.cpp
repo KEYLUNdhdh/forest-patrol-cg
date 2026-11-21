@@ -5,7 +5,7 @@
 #endif
 #include "forest.hpp"
 #include "motion.hpp"
-#include "composition.hpp"
+#include "lens_controls.hpp"
 #include "render.hpp"
 #include "robot.hpp"
 #include <GLFW/glfw3.h>
@@ -22,7 +22,7 @@
 namespace {
 using namespace fl;
 namespace fs=std::filesystem;
-enum class View { Scene, Front, Side, Top, Free, Follow };
+
 constexpr const wchar_t* viewNames[]={L"动态斜侧镜头",L"正交正视图",L"正交侧视图",L"正交顶视图",L"自由相机",L"偏肩跟随镜头"};
 
 struct Options {
@@ -131,15 +131,17 @@ class App {
     std::vector<TreeRange> trees_;
     Robot robot_;
     Motion motion_;
-    View view_;
+    LensControls lens_;
     int depth_;
     bool obj_,path_,menu_,hudVisible_,light_,texture_,paused_=false,loaded_=false;
     bool dragging_=false;
     double mouseX_=0,mouseY_=0;
     Composition composition_;
-    bool userHeading_=false;
-    static constexpr float openingOrbit=.86f, openingElevation=.23f, openingDistance=7.35f;
-    float orbit_=openingOrbit,elevation_=openingElevation,zoom_=openingDistance,actorScale_=1,turn_=0,arm_=0;
+
+    int heldMoveKeys_=0;
+    Vec3 moveForward_{};
+
+    float actorScale_=1,turn_=0,arm_=0;
     Vec3 freePos_={-3.5f,3.1f,-10.0f};
     float freeYaw_=-0.58f,freePitch_=-0.19f;
     std::wstring assetNotice_;
@@ -149,19 +151,23 @@ class App {
     enum {Menu=1000, Manual, Patrol, Chase, Skin, Wave, Path, DepthDown, DepthUp,
           Light, Texture, Pause, Reset, Quit, Perspective, Front, Side, Top, Free, Follow};
     static Vec3 yawDir(float angle){return {std::sin(angle),0,std::cos(angle)};}
-    bool inspection() const {return view_==View::Front||view_==View::Side||(view_==View::Top&&!path_);}
+    bool inspection() const {return lens_.view==View::Front||lens_.view==View::Side||(lens_.view==View::Top&&!path_);}
+    bool dynamicLens()const{return lens_.dynamic();}
+    CameraSubjects subjects()const{
+        return {motion_.robot.position,motion_.rabbit.position,motion_.robot.yaw+turn_,actorScale_};
+    }
     Camera camera()const {
         const auto& a=motion_.robot;
         const Vec3 p=a.position+Vec3{0,0.88f*actorScale_,0};
         const float yaw=a.yaw+turn_;
         const Vec3 forward=yawDir(yaw),right=yawDir(yaw+pi/2);
-        if(view_==View::Front)return {p+7*forward,p,{0,1,0},true,1.62f*actorScale_};
-        if(view_==View::Side)return {p+7*right,p,{0,1,0},true,1.62f*actorScale_};
-        if(view_==View::Top) {
+        if(lens_.view==View::Front)return {p+7*forward,p,{0,1,0},true,1.62f*actorScale_};
+        if(lens_.view==View::Side)return {p+7*right,p,{0,1,0},true,1.62f*actorScale_};
+        if(lens_.view==View::Top) {
             if(path_)return {{0,24,0},{0,0,0},{0,0,1},true,13.1f};
             return {p+Vec3{0,10,0},p,forward,true,2.05f*actorScale_};
         }
-        if(view_==View::Free) {
+        if(lens_.view==View::Free) {
             auto dir=yawDir(freeYaw_)*std::cos(freePitch_)+Vec3{0,std::sin(freePitch_),0};
             return {freePos_,freePos_+dir,{0,1,0},false,0};
         }
@@ -169,10 +175,10 @@ class App {
         return {frame.eye,frame.look,{0,1,0},false,0};
     }
     void frameActors(float dt) {
-        const bool shoulder=view_==View::Follow;
-        if(view_!=View::Scene&&!shoulder)return;
+
+        if(!dynamicLens())return;
         int w,h;glfwGetFramebufferSize(w_,&w,&h);
-        if(w>0&&h>0)composition_.update(motion_,actorScale_,{zoom_,shoulder?.34f:elevation_,orbit_,userHeading_&&!shoulder,shoulder},
+        if(w>0&&h>0)composition_.update(subjects(),lens_.input(),
                                         float(w)/h,dt,terrain_,trees_);
     }
     void rebuildForest() {
@@ -205,8 +211,8 @@ class App {
     std::vector<Button> buttons() const {
         return {{L"手动控制",Manual,motion_.mode==Mode::Manual},{L"自动巡逻",Patrol,motion_.mode==Mode::Patrol},
                 {L"追赶兔子",Chase,motion_.mode==Mode::Chase},{L"切换机器人模型",Skin,obj_},{L"抬起右臂",Wave,arm_!=0},{L"贝塞尔轨迹",Path,path_},
-                {L"动态斜侧镜头  [1]",Perspective,view_==View::Scene},{L"正视 / 侧视 / 顶视",Front,view_>=View::Front&&view_<=View::Top},
-                {L"自由相机",Free,view_==View::Free},{L"偏肩跟随镜头  [6]",Follow,view_==View::Follow},
+                {L"动态斜侧镜头  [1]",Perspective,lens_.view==View::Scene},{L"正视 / 侧视 / 顶视",Front,lens_.view>=View::Front&&lens_.view<=View::Top},
+                {L"自由相机",Free,lens_.view==View::Free},{L"偏肩跟随镜头  [6]",Follow,lens_.view==View::Follow},
                 {L"减少植物分枝",DepthDown},{L"增加植物分枝",DepthUp},{L"光照",Light,light_},{L"地面纹理",Texture,texture_},
                 {paused_?L"继续":L"暂停",Pause,paused_},{L"复位场景",Reset},{L"退出",Quit}};
     }
@@ -226,23 +232,23 @@ class App {
         case Quit:glfwSetWindowShouldClose(w_,GLFW_TRUE);break;
         case Reset:
             motion_.reset();motion_.setMode(Mode::Patrol);
-            orbit_=openingOrbit;elevation_=openingElevation;zoom_=openingDistance;actorScale_=1;turn_=arm_=0;paused_=false;
-            userHeading_=false;composition_.reset();view_=View::Scene;frameActors(0);break;
+            lens_=LensControls(View::Scene);actorScale_=1;turn_=arm_=0;paused_=false;
+            heldMoveKeys_=0;composition_.reset();frameActors(0);break;
         case Perspective:
-            if(view_!=View::Scene&&view_!=View::Follow)composition_.reset();
-            userHeading_=false;view_=View::Scene;frameActors(0);break;
+            if(lens_.view!=View::Scene&&lens_.view!=View::Follow)composition_.reset();
+            heldMoveKeys_=0;lens_.select(View::Scene);frameActors(0);break;
         case Front:
-            view_=view_==View::Front?View::Side:view_==View::Side?View::Top:View::Front;break;
-        case Side:view_=View::Side;break;
-        case Top:view_=View::Top;break;
+            lens_.view=lens_.view==View::Front?View::Side:lens_.view==View::Side?View::Top:View::Front;break;
+        case Side:lens_.view=View::Side;break;
+        case Top:lens_.view=View::Top;break;
         case Follow:
-            if(view_!=View::Scene&&view_!=View::Follow)composition_.reset();
-            view_=View::Follow;frameActors(0);break;
+            if(lens_.view!=View::Scene&&lens_.view!=View::Follow)composition_.reset();
+            heldMoveKeys_=0;lens_.select(View::Follow);frameActors(0);break;
         case Free:{
-            if(view_!=View::Free) {
+            if(lens_.view!=View::Free) {
                 auto c=camera();auto f=normalize(c.look-c.eye);freePos_=c.eye;
                 freeYaw_=std::atan2(f.x,f.z);freePitch_=std::clamp(std::asin(f.y),-1.44f,1.44f);
-            }view_=View::Free;break;
+            }lens_.view=View::Free;break;
         }
         }
     }
@@ -269,7 +275,7 @@ class App {
         const auto state=std::wstring(motion_.mode==Mode::Chase?L"追赶 / ":
              motion_.mode==Mode::Patrol?L"巡逻 / ":L"手动 / ")+(obj_?L"OBJ 模型":L"方块模型");
         renderer_.label(m,pad+15*s,pad+52*s,14.f*s,sub,state);
-        const wchar_t* status=viewNames[static_cast<int>(view_)];
+        const wchar_t* status=viewNames[static_cast<int>(lens_.view)];
         if(paused_)status=L"已暂停";
         else if(motion_.mode==Mode::Chase) {
             if(std::string_view(motion_.status())=="CHASE: RABBIT SCATTER") status=L"兔子正在逃跑";
@@ -295,7 +301,7 @@ class App {
             }
         }
         if(w>460*s) {
-            const auto hint=view_==View::Free?L"方向键、PgUp / PgDn 移动相机    右键转向    Tab 菜单":
+            const auto hint=lens_.view==View::Free?L"方向键、PgUp / PgDn 移动相机    右键转向    Tab 菜单":
                 L"WASD 移动    Q/E 转向    +/- 缩放    右键绕看    Tab 菜单";
             panel(m,pad,h-pad-31*s,std::min(float(w)-2*pad,552*s),31*s,bg);
             renderer_.label(m,pad+10*s,h-pad-25*s,14.f*s,paper,hint);
@@ -332,13 +338,13 @@ class App {
         case GLFW_KEY_L:action(Light);break;case GLFW_KEY_T:action(Texture);break;
         case GLFW_KEY_P:action(Pause);break;case GLFW_KEY_R:action(Reset);break;
         case GLFW_KEY_H:hudVisible_=!hudVisible_;break;
-        case GLFW_KEY_1:action(Perspective);break;case GLFW_KEY_2:view_=View::Front;break;
+        case GLFW_KEY_1:action(Perspective);break;case GLFW_KEY_2:lens_.view=View::Front;break;
         case GLFW_KEY_3:action(Side);break;case GLFW_KEY_4:action(Top);break;
         case GLFW_KEY_5:action(Free);break;case GLFW_KEY_6:action(Follow);break;
         }
     }
 public:
-    App(GLFWwindow* window,const Options& o,const fs::path& path):w_(window),view_(o.view),depth_(o.depth),
+    App(GLFWwindow* window,const Options& o,const fs::path& path):w_(window),lens_(o.view),depth_(o.depth),
         obj_(o.obj),path_(o.path),menu_(o.menu),hudVisible_(o.hud),light_(o.light),texture_(o.texture),arm_(o.arm) {
         std::string error;
         loaded_=robot_.load(path,error);
@@ -367,18 +373,13 @@ public:
             if(!a.dragging_)return;
             const float dx=static_cast<float>(x-a.mouseX_)*.006f,dy=static_cast<float>(y-a.mouseY_)*.006f;
             a.mouseX_=x;a.mouseY_=y;
-            if(a.view_==View::Free){a.freeYaw_-=dx;a.freePitch_=std::clamp(a.freePitch_-dy,-1.44f,1.44f);}
-            else{
-                if(a.view_!=View::Scene){const auto c=a.camera();const Vec3 off=normalize(c.eye-c.look);a.orbit_=std::atan2(off.x,off.z);a.elevation_=std::asin(std::clamp(off.y,-1.f,1.f));a.view_=View::Scene;a.composition_.reset();}
-                else if(!a.userHeading_){a.orbit_=a.composition_.heading();a.elevation_=a.composition_.pitch();}
-                a.userHeading_=true;
-                a.orbit_+=dx;a.elevation_=std::clamp(a.elevation_+dy,.05f,1.49f);
-            }
+            if(a.lens_.view==View::Free){a.freeYaw_-=dx;a.freePitch_=std::clamp(a.freePitch_-dy,-1.44f,1.44f);}
+            else a.lens_.orbit(dx,dy,a.composition_.heading(),a.composition_.pitch());
         });
         glfwSetScrollCallback(w_,[](GLFWwindow* p,double,double y){
             auto& a=*static_cast<App*>(glfwGetWindowUserPointer(p));
-            if(a.view_==View::Free)a.freePos_+=yawDir(a.freeYaw_)*static_cast<float>(y);
-            else a.zoom_=std::clamp(a.zoom_-static_cast<float>(y)*.53f,2.7f,22.f);
+            if(a.lens_.view==View::Free)a.freePos_+=yawDir(a.freeYaw_)*static_cast<float>(y);
+            else a.lens_.scroll(static_cast<float>(y));
         });
         glfwSetWindowFocusCallback(w_,[](GLFWwindow* p,int focused){if(!focused)static_cast<App*>(glfwGetWindowUserPointer(p))->dragging_=false;});
         glEnable(GL_DEPTH_TEST);
@@ -391,8 +392,12 @@ public:
             const auto c=camera();
             Vec3 f=c.look-c.eye;f.y=0;f=normalize(f);
             if(length(f)<.1f)f=c.up;
-            Vec3 right=cross(f,{0,1,0});
-            input=f*(key(GLFW_KEY_W)-key(GLFW_KEY_S))+right*(key(GLFW_KEY_D)-key(GLFW_KEY_A));
+            const Vec3 right=cross(f,{0,1,0});
+            const int chord=int(key(GLFW_KEY_W))+2*int(key(GLFW_KEY_S))+4*int(key(GLFW_KEY_A))+8*int(key(GLFW_KEY_D));
+            // An automatically orbiting lens must not steer a sustained key press.
+            if(!dynamicLens()||chord!=heldMoveKeys_||dragging_)moveForward_=f;
+            heldMoveKeys_=chord;
+            input=moveForward_*(key(GLFW_KEY_W)-key(GLFW_KEY_S))+cross(moveForward_,{0,1,0})*(key(GLFW_KEY_D)-key(GLFW_KEY_A));
             if(length(input)>1)input=normalize(input);
             const float turn=key(GLFW_KEY_E)-key(GLFW_KEY_Q);
             if(length(input)>.01f||turn!=0){motion_.setMode(Mode::Manual);paused_=false;}
@@ -401,7 +406,7 @@ public:
             const float up=std::max(key(GLFW_KEY_EQUAL),key(GLFW_KEY_KP_ADD));
             const float down=std::max(key(GLFW_KEY_MINUS),key(GLFW_KEY_KP_SUBTRACT));
             actorScale_=std::clamp(actorScale_*std::exp((up-down)*dt),.55f,1.55f);
-            if(view_==View::Free){
+            if(lens_.view==View::Free){
                 Vec3 fly=f*(key(GLFW_KEY_UP)-key(GLFW_KEY_DOWN))+right*(key(GLFW_KEY_RIGHT)-key(GLFW_KEY_LEFT));
                 fly.y=key(GLFW_KEY_PAGE_UP)-key(GLFW_KEY_PAGE_DOWN);
                 freePos_+=fly*(4*dt);
@@ -421,7 +426,8 @@ public:
         const auto c=camera();const float aspect=float(w)/h;
         const float extent=c.extent/std::min(1.f,aspect);
         const auto projection=c.ortho?orthographic(extent*aspect,extent,.04f,95.f):
-            perspective(2*std::atan(halfFovTangent(aspect)),aspect,.04f,95.f);
+            perspective(2*std::atan(halfFovTangent(aspect)),aspect,.04f,
+                        dynamicLens()?compositionFarPlane(composition_.frame(),subjects()):95.f);
         renderer_.begin(projection*lookAt(c.eye,c.look,c.up),c.eye,light_,texture_);
         if(!inspect){
             if(!c.ortho) {
@@ -456,19 +462,19 @@ public:
     void showcaseFrame(int frame) {
         constexpr int fps=24;
         if(frame==0){action(Reset);obj_=false;path_=false;menu_=false;depth_=3;rebuildForest();}
-        if(frame==2*fps){action(Manual);view_=View::Front;}
+        if(frame==2*fps){action(Manual);lens_.view=View::Front;}
         if(frame==4*fps){action(Skin);action(Wave);menu_=true;}
-        if(frame==6*fps){view_=View::Side;menu_=false;}
-        if(frame==8*fps){action(Wave);view_=View::Top;}
-        if(frame==10*fps){action(Reset);view_=View::Scene;depth_=1;rebuildForest();action(Manual);menu_=true;}
+        if(frame==6*fps){lens_.view=View::Side;menu_=false;}
+        if(frame==8*fps){action(Wave);lens_.view=View::Top;}
+        if(frame==10*fps){action(Reset);lens_.view=View::Scene;depth_=1;rebuildForest();action(Manual);menu_=true;}
         if(frame==12*fps){depth_=4;rebuildForest();}
         if(frame==14*fps){action(Light);action(Texture);}
         if(frame==15*fps){action(Light);action(Texture);menu_=false;depth_=3;rebuildForest();}
-        if(frame==16*fps){view_=View::Top;path_=true;}
-        if(frame==18*fps){action(Reset);view_=View::Follow;path_=true;action(Chase);}
-        if(frame==21*fps){view_=View::Scene;orbit_=3.4f;elevation_=0.53f;zoom_=7.9f;}
-        if(frame==25*fps){view_=View::Top;}
-        if(view_==View::Scene&&frame>=21*fps&&frame<25*fps)orbit_+=0.014f;
+        if(frame==16*fps){lens_.view=View::Top;path_=true;}
+        if(frame==18*fps){action(Reset);lens_.view=View::Follow;path_=true;action(Chase);}
+        if(frame==21*fps){lens_.view=View::Scene;lens_.heading=3.4f;lens_.elevation=0.53f;lens_.distance=7.9f;}
+        if(frame==25*fps){lens_.view=View::Top;}
+        if(lens_.view==View::Scene&&frame>=21*fps&&frame<25*fps)lens_.heading+=0.014f;
         tick(1.f/fps,false);
     }
     void log()const {
