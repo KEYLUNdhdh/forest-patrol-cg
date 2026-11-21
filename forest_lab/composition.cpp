@@ -32,35 +32,29 @@ float fit(const Bounds& bounds,Vec3 focus,const ShotAxis& basis,float aspect,flo
 }
 
 }
-float compositionFarPlane(const Framing& frame,const CameraSubjects& subjects,bool includeRabbit){
-    // Bounding spheres beyond the two feet cover the models even at steep pitch.
-    const float far=std::max(95.f,length(subjects.robotFeet-frame.eye)+3.f*subjects.scale);
-    return (includeRabbit?std::max(far,length(subjects.rabbitFeet-frame.eye)+2.f):far)+1.f;
+float compositionFarPlane(const Framing& frame,const CameraSubjects& subjects,bool shoulder){
+    const float far=shoulder?length(subjects.robotFeet-frame.eye)+3.f*subjects.scale:
+                             length(subjects.rabbitFeet-frame.eye)+2.f;
+    return std::max(95.f,far)+1.f;
 }
 void Composition::update(const CameraSubjects& subjects,const OrbitInput& user,float aspect,float dt){
     if(aspect<=0)return;
     dt=std::clamp(dt,0.f,.1f);
-    const Vec3 a=subjects.robotFeet,b=subjects.rabbitFeet;
     const float scale=subjects.scale;
-    Vec3 gap=b-a;gap.y=0;
-    const float separation=length(gap);
-    const Bounds robot{a+Vec3{0,1.0f*scale,0},{.69f*scale,1.07f*scale,.69f*scale}};
-    const Bounds rabbit{b+Vec3{0,.40f,0},{.55f,.45f,.55f}};
-    const Vec3 forward{std::sin(subjects.robotYaw),0,std::cos(subjects.robotYaw)};
-    // The chord sets the composition on a bend; align its sign to the robot's
-    // travel direction so passing the rabbit cannot flip the camera by 180 deg.
-    Vec3 chord=separation>.05f?gap/separation:forward;
-    if(dot(chord,forward)<0)chord=-chord;
-    const Vec3 direction=user.shoulder?forward:normalize(forward+chord*(std::clamp(separation/3.f,0.f,1.f)*std::abs(dot(chord,forward))));
-    const float preferred=user.userHeading?user.heading:
-                          std::atan2(direction.x,direction.z)-(user.shoulder?2.22f:pi*.33f);
-    const Vec3 target=user.shoulder?robot.center+forward*(.85f*scale):robot.center+gap*.43f+Vec3{0,-.12f,0};
+    const Bounds tracked=user.shoulder?
+        Bounds{subjects.robotFeet+Vec3{0,scale,0},{.69f*scale,1.07f*scale,.69f*scale}}:
+        Bounds{subjects.rabbitFeet+Vec3{0,.40f,0},{.55f,.45f,.55f}};
+    const float facing=user.shoulder?subjects.robotYaw:subjects.rabbitYaw;
+    const Vec3 forward{std::sin(facing),0,std::cos(facing)};
+    const float preferred=user.userHeading?user.heading:facing-(user.shoulder?2.22f:1.76f);
+    Vec3 target=tracked.center+forward*(user.shoulder?.85f*scale:.50f);
+    // Keep the rabbit's hopping arc visible without bouncing the horizon.
+    if(!user.shoulder)target.y=.50f;
     const float alpha=ready_?-std::expm1(-7.f*dt):1.f;
     frame_.look+=(target-frame_.look)*alpha;
-    const float baseDistance=std::max(2.7f,user.distance+(user.shoulder?0.f:std::min(separation,8.f)*.22f-.75f));
+    const float baseDistance=std::max(user.shoulder?2.7f:1.9f,user.distance*(user.shoulder?1.f:.58f));
     auto requiredFit=[&](const ShotAxis& axis,float x,float y){
-        const float primary=fit(robot,frame_.look,axis,aspect,x,y);
-        return user.shoulder?primary:std::max(primary,fit(rabbit,frame_.look,axis,aspect,x,y));
+        return fit(tracked,frame_.look,axis,aspect,x,y);
     };
     auto range=[&](const ShotAxis& axis){
         return std::max(baseDistance,requiredFit(axis,.78f,.71f));

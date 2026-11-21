@@ -9,6 +9,7 @@
 #include "render.hpp"
 #include "robot.hpp"
 #include "tree_fade.hpp"
+#include "daylight.hpp"
 #include <GLFW/glfw3.h>
 #include <algorithm>
 #include <cmath>
@@ -25,22 +26,24 @@ namespace {
 using namespace fl;
 namespace fs=std::filesystem;
 
-constexpr const wchar_t* viewNames[]={L"动态斜侧镜头",L"正交正视图",L"正交侧视图",L"正交顶视图",L"自由相机",L"偏肩跟随镜头"};
+constexpr const wchar_t* viewNames[]={L"兔子追随镜头",L"正交正视图",L"正交侧视图",L"正交顶视图",L"自由相机",L"机器人偏肩镜头",L"上帝视角"};
 
 struct Options {
     int width=1200,height=750,depth=3;
     float seconds=0, arm=0;
     bool obj=false,path=false,menu=false,hud=true,light=true,texture=true,showcase=false;
     Mode mode=Mode::Patrol;
-    View view=View::Scene;
+    View view=View::Rabbit;
     std::optional<float> orbitDegrees;
     bool opaqueReference=false;
+    bool night=false,twilight=false;
     fs::path capture,asset;
 };
 void help() {
     std::cout<<"Forest Lab - interactive computer graphics experiment\n"
              <<"Usage: forest_lab [--capture frame.ppm] [--size WIDTHxHEIGHT]\n"
-             <<"  --view scene|front|side|top|free|follow  --mode manual|patrol|chase\n"
+             <<"  --view rabbit|front|side|top|free|follow|overview  --mode manual|patrol|chase\n"
+             <<"  --time day|night|dusk  (dusk starts the same live day-to-night transition)\n"
              <<"  --seconds N  --depth 1..4  --obj  --path  --menu  --arm\n"
              <<"  --no-hud  --no-light  --no-texture  --asset MODEL.obj\n"
              <<"  --orbit-deg N       initial right-drag bearing for scene or follow\n"
@@ -68,12 +71,16 @@ Options args(int argc,char** argv) {
         else if(key=="--orbit-deg") o.orbitDegrees=argFloat(take());
         else if(key=="--opaque-reference") o.opaqueReference=true;
         else if(key=="--depth") o.depth=argInt(take());
+        else if(key=="--time"){
+            const auto s=take();o.night=s=="night";o.twilight=s=="dusk";
+            if(!o.night&&!o.twilight&&s!="day")throw std::runtime_error("Unknown time: "+s);
+        }
         else if(key=="--size") {
             auto s=take();auto p=s.find('x');if(p==std::string::npos) throw std::runtime_error("Expected WIDTHxHEIGHT");
             o.width=argInt(s.substr(0,p));o.height=argInt(s.substr(p+1));
         } else if(key=="--view") {
-            const auto s=take();
-            const std::vector<std::string> names={"scene","front","side","top","free","follow"};
+            auto s=take();if(s=="scene")s="rabbit"; // older capture scripts
+            const std::vector<std::string> names={"rabbit","front","side","top","free","follow","overview"};
             auto p=std::find(names.begin(),names.end(),s);
             if(p==names.end()) throw std::runtime_error("Unknown view: "+s);
             o.view=static_cast<View>(p-names.begin());
@@ -146,6 +153,7 @@ class App {
     Robot robot_;
     Motion motion_;
     LensControls lens_;
+    Daylight daylight_;
     int depth_;
     bool obj_,path_,menu_,hudVisible_,light_,texture_,paused_=false,loaded_=false;
     bool dragging_=false;
@@ -163,18 +171,23 @@ class App {
     struct Camera {Vec3 eye,look,up;bool ortho;float extent;};
     struct Button {const wchar_t* label; int action; bool active=false;};
     enum {Menu=1000, Manual, Patrol, Chase, Skin, Wave, Path, DepthDown, DepthUp,
-          Light, Texture, Pause, Reset, Quit, Perspective, Front, Side, Top, Free, Follow};
+          Light, Texture, Pause, Reset, Quit, RabbitView, Front, Side, Top, Free, Follow, Overview, TimeSwitch};
     static Vec3 yawDir(float angle){return {std::sin(angle),0,std::cos(angle)};}
     bool inspection() const {return lens_.view==View::Front||lens_.view==View::Side||(lens_.view==View::Top&&!path_);}
     bool dynamicLens()const{return lens_.dynamic();}
     CameraSubjects subjects()const{
-        return {motion_.robot.position,motion_.rabbit.position,motion_.robot.yaw+turn_,actorScale_};
+        return {motion_.robot.position,motion_.rabbit.position,motion_.robot.yaw+turn_,actorScale_,motion_.rabbit.yaw};
     }
     Camera camera()const {
         const auto& a=motion_.robot;
         const Vec3 p=a.position+Vec3{0,0.88f*actorScale_,0};
         const float yaw=a.yaw+turn_;
         const Vec3 forward=yawDir(yaw),right=yawDir(yaw+pi/2);
+        if(lens_.view==View::Overview){
+            const Vec3 center{0,1.0f,0};
+            Vec3 back=yawDir(lens_.overviewYaw)*std::cos(lens_.overviewPitch)+Vec3{0,std::sin(lens_.overviewPitch),0};
+            return {center+back*56.f,center,{0,1,0},true,lens_.overviewSpan};
+        }
         if(lens_.view==View::Front)return {p+7*forward,p,{0,1,0},true,1.62f*actorScale_};
         if(lens_.view==View::Side)return {p+7*right,p,{0,1,0},true,1.62f*actorScale_};
         if(lens_.view==View::Top) {
@@ -226,8 +239,10 @@ class App {
     std::vector<Button> buttons() const {
         return {{L"手动控制",Manual,motion_.mode==Mode::Manual},{L"自动巡逻",Patrol,motion_.mode==Mode::Patrol},
                 {L"追赶兔子",Chase,motion_.mode==Mode::Chase},{L"切换机器人模型",Skin,obj_},{L"抬起右臂",Wave,arm_!=0},{L"贝塞尔轨迹",Path,path_},
-                {L"动态斜侧镜头  [1]",Perspective,lens_.view==View::Scene},{L"正视 / 侧视 / 顶视",Front,lens_.view>=View::Front&&lens_.view<=View::Top},
+                {L"追随兔子  [1]",RabbitView,lens_.view==View::Rabbit},{L"正视 / 侧视 / 顶视",Front,lens_.view>=View::Front&&lens_.view<=View::Top},
                 {L"自由相机",Free,lens_.view==View::Free},{L"偏肩跟随镜头  [6]",Follow,lens_.view==View::Follow},
+                {L"上帝视角  [7]",Overview,lens_.view==View::Overview},
+                {daylight_.nightTarget()?L"切换到白天  [N]":L"切换到夜间  [N]",TimeSwitch},
                 {L"减少植物分枝",DepthDown},{L"增加植物分枝",DepthUp},{L"光照",Light,light_},{L"地面纹理",Texture,texture_},
                 {paused_?L"继续":L"暂停",Pause,paused_},{L"复位场景",Reset},{L"退出",Quit}};
     }
@@ -247,17 +262,19 @@ class App {
         case Quit:glfwSetWindowShouldClose(w_,GLFW_TRUE);break;
         case Reset:
             motion_.reset();motion_.setMode(Mode::Patrol);
-            lens_=LensControls(View::Scene);actorScale_=1;turn_=arm_=0;paused_=false;
+            lens_=LensControls(View::Rabbit);actorScale_=1;turn_=arm_=0;paused_=false;
             heldMoveKeys_=0;composition_.reset();frameActors(0);break;
-        case Perspective:
-            if(lens_.view!=View::Scene&&lens_.view!=View::Follow)composition_.reset();
-            heldMoveKeys_=0;lens_.select(View::Scene);frameActors(0);break;
+        case Overview:lens_.select(View::Overview);heldMoveKeys_=0;break;
+        case TimeSwitch:daylight_.toggle();break;
+        case RabbitView:
+            if(lens_.view!=View::Rabbit&&lens_.view!=View::Follow)composition_.reset();
+            heldMoveKeys_=0;lens_.select(View::Rabbit);frameActors(0);break;
         case Front:
             lens_.view=lens_.view==View::Front?View::Side:lens_.view==View::Side?View::Top:View::Front;break;
         case Side:lens_.view=View::Side;break;
         case Top:lens_.view=View::Top;break;
         case Follow:
-            if(lens_.view!=View::Scene&&lens_.view!=View::Follow)composition_.reset();
+            if(lens_.view!=View::Rabbit&&lens_.view!=View::Follow)composition_.reset();
             heldMoveKeys_=0;lens_.select(View::Follow);frameActors(0);break;
         case Free:{
             if(lens_.view!=View::Free) {
@@ -285,7 +302,9 @@ class App {
         const Color paper={.87f,.94f,.86f},sub={.59f,.72f,.66f},green={.54f,.93f,.77f},bg={.063f,.116f,.103f},line={.16f,.26f,.22f};
         panel(m,pad,pad,260*s,95*s,bg);
         panel(m,pad,pad,3*s,95*s,green);
-        renderer_.label(m,pad+15*s,pad+9*s,12.f*s,green,L"计算机图形学实验");
+        const auto timeLabel=daylight_.nightTarget()?(daylight_.blend()<.99f?L"入夜中":L"夜间"):
+                                                   (daylight_.blend()>.01f?L"天亮中":L"白天");
+        renderer_.label(m,pad+15*s,pad+9*s,12.f*s,green,std::wstring(L"计算机图形学实验  /  ")+timeLabel);
         renderer_.label(m,pad+15*s,pad+22*s,24.f*s,paper,L"森林巡检");
         const auto state=std::wstring(motion_.mode==Mode::Chase?L"追赶 / ":
              motion_.mode==Mode::Patrol?L"巡逻 / ":L"手动 / ")+(obj_?L"OBJ 模型":L"方块模型");
@@ -316,7 +335,7 @@ class App {
             }
         }
         if(w>460*s) {
-            const auto hint=lens_.view==View::Free?L"方向键、PgUp / PgDn 移动相机    右键转向    Tab 菜单":
+            const auto hint=lens_.view==View::Overview?L"上帝视角    右键旋转    滚轮缩放    N 昼夜切换    Tab 菜单":lens_.view==View::Free?L"方向键、PgUp / PgDn 移动相机    右键转向    Tab 菜单":
                 L"WASD 移动    Q/E 转向    +/- 缩放    右键绕看    Tab 菜单";
             panel(m,pad,h-pad-31*s,std::min(float(w)-2*pad,552*s),31*s,bg);
             renderer_.label(m,pad+10*s,h-pad-25*s,14.f*s,paper,hint);
@@ -353,13 +372,14 @@ class App {
         case GLFW_KEY_L:action(Light);break;case GLFW_KEY_T:action(Texture);break;
         case GLFW_KEY_P:action(Pause);break;case GLFW_KEY_R:action(Reset);break;
         case GLFW_KEY_H:hudVisible_=!hudVisible_;break;
-        case GLFW_KEY_1:action(Perspective);break;case GLFW_KEY_2:lens_.view=View::Front;break;
+        case GLFW_KEY_1:action(RabbitView);break;case GLFW_KEY_2:lens_.view=View::Front;break;
         case GLFW_KEY_3:action(Side);break;case GLFW_KEY_4:action(Top);break;
         case GLFW_KEY_5:action(Free);break;case GLFW_KEY_6:action(Follow);break;
+        case GLFW_KEY_7:action(Overview);break;case GLFW_KEY_N:action(TimeSwitch);break;
         }
     }
 public:
-    App(GLFWwindow* window,const Options& o,const fs::path& path):w_(window),lens_(o.view),depth_(o.depth),
+    App(GLFWwindow* window,const Options& o,const fs::path& path):w_(window),lens_(o.view),daylight_(o.night),depth_(o.depth),
         obj_(o.obj),path_(o.path),menu_(o.menu),hudVisible_(o.hud),light_(o.light),texture_(o.texture),arm_(o.arm) {
         std::string error;
         loaded_=robot_.load(path,error);
@@ -369,6 +389,7 @@ public:
             std::cerr<<"OBJ unavailable; block robot remains active: "<<error<<'\n';
         } else std::cerr<<"Robot OBJ loaded: "<<path<<'\n';
         motion_.setMode(o.mode);
+        if(o.twilight)action(TimeSwitch);
         if(o.orbitDegrees&&dynamicLens()) {
             lens_.overrideAngle=true;lens_.heading=std::remainder(*o.orbitDegrees,360.f)*pi/180;
             lens_.elevation=lens_.view==View::Follow?.34f:LensControls::defaultElevation;
@@ -406,6 +427,7 @@ public:
         glClearColor(.57f,.71f,.65f,1);
     }
     void tick(float dt,bool live) {
+        daylight_.advance(dt);
         Vec3 input;
         if(live) {
             const auto key=[&](int k){return glfwGetKey(w_,k)==GLFW_PRESS?1.f:0.f;};
@@ -437,22 +459,24 @@ public:
         frameActors(dt);
         if(!inspection()){
             const auto c=camera();
-            if(!c.ortho)fade_.update(terrain_,trees_,{c.eye,c.look},subjects(),dt,lens_.view!=View::Follow);
+            const auto target=lens_.view==View::Follow?SightTargets::Robot:lens_.view==View::Rabbit?SightTargets::Rabbit:SightTargets::Both;
+            if(!c.ortho)fade_.update(terrain_,trees_,{c.eye,c.look},subjects(),dt,target);
         }
     }
     void draw(int w,int h,bool opaqueReference=false) {
         if(w<=0||h<=0)return;
         const bool inspect=inspection();
-        if(inspect)glClearColor(.16f,.24f,.25f,1);
-        else glClearColor(.57f,.71f,.65f,1);
+        const float night=daylight_.blend();
+        const Color bg=(inspect?Color{.16f,.24f,.25f}:Color{.57f,.71f,.65f})*(1-night)+Color{.067f,.105f,.165f}*night;
+        glClearColor(bg.x,bg.y,bg.z,1);
         glViewport(0,0,w,h);
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
         const auto c=camera();const float aspect=float(w)/h;
         const float extent=c.extent/std::min(1.f,aspect);
         const auto projection=c.ortho?orthographic(extent*aspect,extent,.04f,95.f):
             perspective(2*std::atan(halfFovTangent(aspect)),aspect,.04f,
-                        dynamicLens()?compositionFarPlane(composition_.frame(),subjects(),lens_.view!=View::Follow):95.f);
-        renderer_.begin(projection*lookAt(c.eye,c.look,c.up),c.eye,light_,texture_);
+                        dynamicLens()?compositionFarPlane(composition_.frame(),subjects(),lens_.view==View::Follow):95.f);
+        renderer_.begin(projection*lookAt(c.eye,c.look,c.up),c.eye,light_,texture_,night,lens_.view==View::Overview);
         if(!inspect){
             if(!c.ortho) {
                 glDepthMask(GL_FALSE);renderer_.draw(sky_,4);glDepthMask(GL_TRUE);
@@ -481,7 +505,7 @@ public:
         robot_.draw(actors,translation(a.position)*rotationY(a.yaw+turn_)*scaling({actorScale_,actorScale_,actorScale_}),
                     obj_,a.gaitPhase,a.gaitStrength,arm_);
         if(!inspect)drawRabbit(actors,translation(rabbit.position)*rotationY(rabbit.yaw));
-        actors_.upload(actors,GL_STREAM_DRAW);renderer_.draw(actors_);
+        actors_.upload(actors,GL_STREAM_DRAW);renderer_.draw(actors_,5);
         if(!inspect&&!c.ortho&&!opaqueReference)renderer_.fadedTrees(forest_,trees_,fade_,c.eye,c.look);
         if(hudVisible_)drawHud(w,h);
     }
@@ -492,15 +516,15 @@ public:
         if(frame==4*fps){action(Skin);action(Wave);menu_=true;}
         if(frame==6*fps){lens_.view=View::Side;menu_=false;}
         if(frame==8*fps){action(Wave);lens_.view=View::Top;}
-        if(frame==10*fps){action(Reset);lens_.view=View::Scene;depth_=1;rebuildForest();action(Manual);menu_=true;}
+        if(frame==10*fps){action(Reset);lens_.view=View::Rabbit;depth_=1;rebuildForest();action(Manual);menu_=true;}
         if(frame==12*fps){depth_=4;rebuildForest();}
         if(frame==14*fps){action(Light);action(Texture);}
         if(frame==15*fps){action(Light);action(Texture);menu_=false;depth_=3;rebuildForest();}
         if(frame==16*fps){lens_.view=View::Top;path_=true;}
         if(frame==18*fps){action(Reset);lens_.view=View::Follow;path_=true;action(Chase);}
-        if(frame==21*fps){lens_.view=View::Scene;lens_.heading=3.4f;lens_.elevation=0.53f;lens_.distance=7.9f;}
+        if(frame==21*fps){lens_.view=View::Rabbit;lens_.heading=3.4f;lens_.elevation=0.53f;lens_.distance=7.9f;}
         if(frame==25*fps){lens_.view=View::Top;}
-        if(lens_.view==View::Scene&&frame>=21*fps&&frame<25*fps)lens_.heading+=0.014f;
+        if(lens_.view==View::Rabbit&&frame>=21*fps&&frame<25*fps)lens_.heading+=0.014f;
         tick(1.f/fps,false);
     }
     void log()const {

@@ -38,6 +38,8 @@ uniform sampler2D canopyShade;
 uniform float shadeHalfExtent;
 uniform sampler2D uiFont;
 uniform float treeAlpha;
+uniform float night;
+uniform bool overview;
 out vec4 outColor;
 const vec3 haze=vec3(.85,.875,.805);
 const vec3 sunlight=vec3(-.54,.74,-.40);
@@ -49,20 +51,35 @@ float meadowNoise(vec2 p) {
 }
 void main(){
     if(style==1){outColor=vec4(color,1);return;}
-    if(style==2){outColor=vec4(color,mat.z);return;}
+    if(style==2){outColor=vec4(color,mat.z*mix(1.,.66,night));return;}
     if(style==3){outColor=vec4(color,mat.z>0.5?texture(uiFont,mat.xy).r:1.0);return;}
     if(style==4){
         vec3 ray=normalize(world-eye);
         vec3 sky=mix(haze,vec3(.37,.64,.74),smoothstep(-.028,.57,ray.y));
         float glow=pow(max(dot(ray,normalize(vec3(-.65,.21,-.73))),0.),10.);
-        outColor=vec4(mix(sky,vec3(1.,.906,.705),.58*glow),1);return;
+        vec3 day=mix(sky,vec3(1.,.906,.705),.58*glow);
+        vec3 dark=mix(vec3(.155,.226,.325),vec3(.042,.071,.16),smoothstep(-.03,.43,ray.y));
+        vec3 moon=normalize(vec3(-.56,.32,-.76));
+        float delta=length(ray-moon);
+        dark+=vec3(.10,.15,.25)*exp(-delta*13.)+vec3(.69,.76,.75)*(1.-smoothstep(.026,.029,delta));
+        // Direction-space star field: no screen-locked pattern when orbiting.
+        vec2 p=ray.xz/(1.+max(ray.y,0.))*116.;
+        vec2 tile=floor(p),local=fract(p)-vec2(.15+.7*hash2(tile+4.),.15+.7*hash2(tile+19.));
+        float stars=step(.91,hash2(tile))*exp(-dot(local,local)*180.)*smoothstep(.04,.30,ray.y);
+        dark+=vec3(.62,.72,.85)*stars;
+        float dusk=4.*night*(1.-night);
+        vec3 gradient=mix(day,dark,night)+vec3(.12,.038,-.032)*dusk*(1.-smoothstep(.02,.45,ray.y));
+        outColor=vec4(gradient,1);return;
     }
-    float dist=length(eye-world);
+    // The overhead eye is high above the clearing. Using its full slant
+    // distance would put even the map centre inside the distant-ridge fog.
+    float dist=overview?length(world.xz)*.65:length(eye-world);
     if(mat.z<-.5){
         float morning=pow(max(dot(normalize(world-eye),normalize(vec3(-.65,.21,-.73))),0.),6.);
         vec3 air=mix(vec3(.68,.79,.79),vec3(.92,.86,.70),morning*.72);
         float mist=.10+.23*smoothstep(28.,66.,dist)+.14*(1.-smoothstep(.2,5.5,world.y));
-        outColor=vec4(mix(color,air,mist),1);return;
+        vec3 ridge=mix(color,air,mist);
+        outColor=vec4(mix(ridge,ridge*vec3(.18,.27,.42),night),1);return;
     }
     vec3 base=color;
     if(useTexture && mat.z>0.5){
@@ -78,18 +95,25 @@ void main(){
         float sun=max(dot(N,L),0);
         vec3 ambient=mix(vec3(.48,.50,.51),vec3(.67,.73,.76),N.y*.5+.5);
         float spec=pow(max(dot(N,normalize(L+normalize(eye-world))),0),32);
-        result=base*(ambient+sun*vec3(.58,.49,.36))+.023*spec*sun;
+        vec3 moonL=normalize(vec3(-.56,.32,-.76));
+        vec3 moonlit=vec3(.22,.29,.39)+max(0.,dot(N,moonL))*vec3(.24,.32,.45);
+        if(style==5){
+            float edge=pow(1.-clamp(dot(N,normalize(eye-world)),0.,1.),2.);
+            moonlit+=vec3(.13,.13,.11)+edge*vec3(.15,.22,.28);
+        }
+        result=base*mix(ambient+sun*vec3(.58,.49,.36),moonlit,night)+.023*spec*sun*(1.-night);
         if(mat.z>.5) {
             float pools=meadowNoise(world.xz*.20)+.32*meadowNoise(world.xz*.61);
             vec3 sunPatch=mix(vec3(.84,.92,.91),vec3(1.09,1.06,.95),smoothstep(.30,.98,pools));
             result*=(mat.z>1.5)?mix(vec3(1.),sunPatch,.56):sunPatch;
             vec2 uv=world.xz/(2.*shadeHalfExtent)+.5;
             float shade=texture(canopyShade,uv).r;
-            result*=mix(vec3(1.),vec3(.56,.69,.78),shade);
+            result*=mix(vec3(1.),vec3(.56,.69,.78),shade*(1.-.80*night));
         }
-    }
+    }else result*=mix(vec3(1.),vec3(.35,.43,.56),night);
     float fog=smoothstep(10.,47.,dist);
-    outColor=vec4(mix(result,vec3(.63,.76,.725),fog*.88),treeAlpha);
+    vec3 fogColor=mix(vec3(.63,.76,.725),vec3(.112,.174,.255),night);
+    outColor=vec4(mix(result,fogColor,fog*.88),treeAlpha);
 }
 )GLSL";
 
@@ -208,6 +232,8 @@ Renderer::Renderer():font_(std::make_unique<Font>()) {
     style_=glGetUniformLocation(program_,"style");lit_=glGetUniformLocation(program_,"lighting");tex_=glGetUniformLocation(program_,"useTexture");
     glUseProgram(program_);glUniform1i(glGetUniformLocation(program_,"uiFont"),1);
     alpha_=glGetUniformLocation(program_,"treeAlpha");glUniform1f(alpha_,1.f);
+    night_=glGetUniformLocation(program_,"night");
+    map_=glGetUniformLocation(program_,"overview");
     glUniform1i(glGetUniformLocation(program_,"canopyShade"),2);
     glUniform1f(glGetUniformLocation(program_,"shadeHalfExtent"),GroundShade::halfExtent);
     std::array<unsigned char,64*64> pixels{};
@@ -234,9 +260,11 @@ void Renderer::setGroundShade(const GroundShade& shade) {
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_BORDER);
     glGenerateMipmap(GL_TEXTURE_2D);glActiveTexture(GL_TEXTURE0);
 }
-void Renderer::begin(const Mat4& vp,Vec3 eye,bool lighting,bool texture) {
+void Renderer::begin(const Mat4& vp,Vec3 eye,bool lighting,bool texture,float night,bool overview) {
     glUseProgram(program_);glUniformMatrix4fv(vp_,1,GL_FALSE,vp.m);glUniform3f(eye_,eye.x,eye.y,eye.z);
     glUniform1i(lit_,lighting);glUniform1i(tex_,texture);
+    glUniform1f(night_,night);
+    glUniform1i(map_,overview);
     glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,grass_);
 }
 void Renderer::draw(const Buffer& mesh,int style,GLenum primitive){glUniform1i(style_,style);mesh.draw(primitive);}

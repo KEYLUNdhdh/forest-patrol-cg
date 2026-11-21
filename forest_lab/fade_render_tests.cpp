@@ -49,6 +49,21 @@ void verify(){
         pixel(-.24f,over(red,white,alpha));pixel(.18f,white);pixel(.67f,white);pixel(.98f,blue);
         if(glGetError()!=GL_NO_ERROR)throw std::runtime_error("OpenGL error in fade pass");
     }
+    // Same physical surface and pose throughout: check actual shader output,
+    // not just the CPU transition weight. HUD colours must stay readable.
+    std::array<unsigned char,4> previous{};
+    for(int i=0;i<=20;++i){
+        glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+        renderer.begin(vp,eye,true,true,i/20.f);
+        renderer.draw(actors,5);
+        std::array<unsigned char,4> value{};glReadPixels(57,32,1,1,GL_RGBA,GL_UNSIGNED_BYTE,value.data());
+        if(i && (value[0]>previous[0]+1||std::abs(int(value[0])-int(previous[0]))>14))
+            throw std::runtime_error("day-to-night render jumped or brightened");
+        if(i==0 && value[0]<140)throw std::runtime_error("day fixture too dark");
+        if(i==20 && (value[0]<45||value[0]>150))throw std::runtime_error("night fixture unreadable or unchanged");
+        previous=value;
+        glClear(GL_DEPTH_BUFFER_BIT);renderer.draw(actors,3);pixel(.18f,white);
+    }
 }
 }
 int main(){

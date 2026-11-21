@@ -30,7 +30,7 @@ class Renderer {
     struct Font;
     std::unique_ptr<Font> font_;
     GLuint program_=0, grass_=0, canopy_=0;
-    GLint vp_, eye_, style_, lit_, tex_, alpha_;
+    GLint vp_, eye_, style_, lit_, tex_, alpha_, night_, map_;
     std::vector<std::size_t> sorted_;
 public:
     Renderer();
@@ -38,7 +38,7 @@ public:
     Renderer& operator=(const Renderer&)=delete;
     ~Renderer();
     void setGroundShade(const GroundShade&);
-    void begin(const Mat4& vp, Vec3 eye, bool lighting, bool texture);
+    void begin(const Mat4& vp, Vec3 eye, bool lighting, bool texture,float night=0,bool overview=false);
     void draw(const Buffer& mesh, int style=0, GLenum primitive=GL_TRIANGLES);
     void opaqueForest(const Buffer&,const std::vector<TreeRange>&,const TreeFade&);
     void fadedTrees(const Buffer&,const std::vector<TreeRange>&,const TreeFade&,Vec3 eye,Vec3 look);
