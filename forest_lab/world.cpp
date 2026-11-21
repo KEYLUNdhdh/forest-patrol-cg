@@ -40,6 +40,18 @@ float RoadGraph::distance(Vec3 p) const {
     }
     return std::sqrt(best);
 }
+const std::array<WorldMap::RimFace,8>& WorldMap::rim(){
+    static const std::array<RimFace,8> faces{{
+        {point(1,0),60},{point(-1,0),60},{point(0,1),59},{point(0,-1),60},
+        {normalize(point(1,1)),70},{normalize(point(-1,1)),71},
+        {normalize(point(-1,-1)),73},{normalize(point(1,-1)),69}
+    }};
+    return faces;
+}
+float WorldMap::rimDistance(Vec3 p){
+    float d=-1000;for(const auto& face:rim())d=std::max(d,dot(face.outward,p)-face.distance);
+    return d;
+}
 namespace {
 // Heights at shared terrain vertices. The playable interior consists of gentle hills;
 // the last four units rise into a visible, non-walkable rim.
@@ -48,8 +60,12 @@ float vertexHeight(float x,float z){
         float u=(x-cx)/w,v=(z-cz)/w;
         return amp*std::exp(-u*u-v*v);
     };
-    return std::max({hill(32,22,22,3.1f),hill(-39,31,19,2.8f),hill(5,-48,20,3.4f)})
-         + .80f*std::max(0.f,std::max(std::abs(x),std::abs(z))-60.f);
+    float rim=WorldMap::rimDistance(point(x,z));
+    // Walk over the gravel approach; stop when the body's leading edge meets
+    // the steep face. Vary the crest, never the collision/face alignment.
+    float apron=.12f*std::clamp(rim+3.f,0.f,3.f);
+    float ridge=(1.13f+.22f*std::sin(.22f*x+.18f*z))*std::clamp(rim,0.f,5.f);
+    return std::max({hill(32,22,22,3.1f),hill(-39,31,19,2.8f),hill(5,-48,20,3.4f)})+apron+ridge;
 }
 }
 float WorldMap::heightAt(float x,float z) {
@@ -93,5 +109,29 @@ WorldMap::WorldMap(unsigned seed){
     // A few hand-placed layers frame the opening behind and beside the actors.
     for(Vec3 p:{point(6,-8),point(-9,3.9f),point(-7,-12),point(10,7),point(2,-16)})
         if(roads.distance(p)>2.5f)place(Prop::Pine,p,.34f,.34f,1.44f);
+    place(Prop::Hay,point(-40,-18.6f),1.4f,1.f);
+    place(Prop::Hay,point(-37,-18.8f),1.25f,.85f);
+    place(Prop::Cart,point(-29.5f,-20.5f),1.55f,.85f);
+    // A timber clearing south-east of the cabin; collision and mesh share
+    // the same footprint. Do not bury logs inside randomly placed trunks.
+    int clearings=0;
+    for(Vec3 p:{point(32,-4),point(43,4),point(22,6),point(27,-4),point(37,3),point(42,8),point(24,3)}){
+        bool clear=roads.distance(p)>4;
+        for(auto& o:instances)if(gap(p,o.p)<4.f)clear=false;
+        if(clear){place(Prop::FallenLog,p,2.2f,.42f);place(Prop::Boulder,p+point(-1.3f,1.3f),.60f,.60f,.90f);if(++clearings==3)break;}
+    }
+    // Scree outcrops sit directly on and around the shared contour, rather
+    // than forming a second hidden collision ring across the grass.
+    for(int k=0;k<76;++k){
+        float a=k*2*pi/76+.023f*std::sin(k*2.17f);
+        Vec3 d=point(std::cos(a),std::sin(a));float edge=1000;
+        for(auto f:rim())if(dot(d,f.outward)>.01f)edge=std::min(edge,f.distance/dot(d,f.outward));
+        float s=1.05f+.55f*(1+std::sin(k*1.74f));
+        Vec3 p=d*(edge+.64f*std::sin(k*2.1f));
+        if(roads.distance(p)<3.2f)continue;
+        place(Prop::Boulder,p,.65f*s,.65f*s,s);
+        if(k%3!=0){Vec3 q=p+point(-d.z,d.x)*1.7f-d*.65f;
+            place(Prop::Boulder,q,.40f*s,.40f*s,s*.65f);}
+    }
 }
 }

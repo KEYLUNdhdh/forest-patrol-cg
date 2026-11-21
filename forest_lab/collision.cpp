@@ -12,9 +12,9 @@ CollisionWorld::CollisionWorld(const WorldMap& m):map_(m){
 SweepHit CollisionWorld::sweep(Vec3 a,Vec3 b,float r) const {
     SweepHit hit;const Vec3 d=b-a;const float d2=dot(d,d);
     auto record=[&](float t,Vec3 n){if(t>=0&&t<=hit.t){hit={t,n,true};}};
-    // Interior triangles have grade below .20. The outer ramp starts at walkHalf.
-    const float limit=WorldMap::walkHalf-r;
-    for(Vec3 n:{point(1,0),point(-1,0),point(0,1),point(0,-1)}){
+    // Erode the same rock-face footprint used by the heightfield.
+    for(const auto& face:WorldMap::rim()){
+        const Vec3 n=face.outward;const float limit=face.distance-r;
         float start=dot(a,n),speed=dot(d,n);
         if(start>limit)record(0,-n);
         else if(speed>0&&start+speed>limit)record((limit-start)/speed,-n);

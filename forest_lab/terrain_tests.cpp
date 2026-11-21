@@ -1,10 +1,14 @@
 #include "forest.hpp"
+#include <algorithm>
 #include <iostream>
 #include <stdexcept>
 using namespace fl;
 void ck(bool b,const char* msg){if(!b)throw std::runtime_error(msg);}
 int main(){try{
     WorldMap w;auto low=buildCountryside(w,1),high=buildCountryside(w,4);
+    auto log=std::find_if(w.instances.begin(),w.instances.end(),[](const Instance& o){return o.kind==Prop::FallenLog;});
+    ck(log!=w.instances.end(),"no woodland timber clearing");
+    std::cout<<"Woodland log: "<<log->p.x<<","<<log->p.z<<"\n";
     int richer=0;
     for(int i=0;i<64;++i){
         auto& a=low[i];auto& b=high[i];

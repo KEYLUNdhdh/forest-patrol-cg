@@ -5,6 +5,16 @@ using namespace fl;
 void check(bool b,const char* m){if(!b)throw std::runtime_error(m);}
 int main(){try{
     WorldMap map;CollisionWorld solid(map);Navigator nav(solid);
+    WorldMap bare;bare.instances.clear();CollisionWorld edge(bare);
+    for(auto& f:WorldMap::rim()){
+        for(float radius:{.24f,.50f,.775f}){
+            Vec3 foot=f.outward*f.distance,inside=foot-f.outward*4;
+            auto stop=edge.moveAndSlide(inside,f.outward*8,radius);
+            check(std::abs(WorldMap::rimDistance(stop)+radius)<.015f,"contact does not match visible rim");
+            check(WorldMap::ground(foot+f.outward*2).y-WorldMap::ground(foot).y>1,"no visible steep face");
+            check(edge.canSweep(inside,foot-f.outward*(radius+.04f),radius),"invisible obstacle before rim");
+        }
+    }
     for(auto& e:map.roads.edges){
         check(gap(e.at(-1),map.roads.node(e.from).p)<.0001f&&gap(e.at(e.length()+1),map.roads.node(e.to).p)<.0001f,"open endpoints");
         for(float s=0;s+.2f<e.length();s+=.2f)check(std::abs(gap(e.at(s),e.at(s+.2f))-.2f)<.004f,"arc-length speed");

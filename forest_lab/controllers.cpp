@@ -53,6 +53,10 @@ Vec3 RouteFollower::steer(float dt,Vec3 at,Vec3 target,float r,const CollisionWo
     if(age>=.75f&&moved>=1.5f)why="target moved";
     if(age>=.75f&&route.complete()&&next>=route.points.size()&&gap(at,target)>.15f&&!c.canSweep(at,target,r))why="endpoint obstructed";
     if(initialized&&!route.complete()&&age>=.75f&&moved>.20f&&c.canSweep(at,target,r))why="access opened";
+    // Losing line of sight is not proof that the target remains disconnected:
+    // a short step out of a rabbit-only gap can open a detour behind a wall.
+    // Only retry a changed, standable goal; do not poll A* for a stationary one.
+    if(!why&&waiting()&&age>=1.5f&&moved>.002f&&c.canSweep(target,target,r))why="access recheck";
     if(why){route=nav.plan(at,target,r);next=0;goal=target;age=stalled=0;initialized=true;
         ++plans;expanded=route.expanded;reason=why;}
     // The rabbit may move a little every tick: compare to the last planned goal,

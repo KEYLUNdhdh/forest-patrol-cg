@@ -11,7 +11,7 @@ GroundShade bakeGround(const WorldMap& world,const Chunks& chunks){
         int ox=(id%8)*tile,oz=(id/8)*tile;
         float left=ox/pixels-64,top=oz/pixels-64;
         std::vector<unsigned char> shadow(w*w),blur(w*w);
-        for(auto& chunk:chunks)for(auto& tree:chunk.trees){
+        for(auto& chunk:chunks)for(auto ranges:{&chunk.trees,&chunk.propCasters})for(auto& tree:*ranges){
             float ground=world.instances[tree.id].p.y;
             float height=tree.max.y-ground;
             if(tree.max.x+height*.74f<left-.2f||tree.min.x>left+16.2f||

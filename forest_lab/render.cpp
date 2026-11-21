@@ -55,9 +55,12 @@ void main(){
     if(style==3){outColor=vec4(color,mat.z>0.5?texture(uiFont,mat.xy).r:1.0);return;}
     if(style==4){
         vec3 ray=normalize(world-eye);
-        vec3 sky=mix(haze,vec3(.37,.64,.74),smoothstep(-.028,.57,ray.y));
+        vec3 sky=mix(vec3(.81,.91,.84),vec3(.30,.69,.87),smoothstep(-.028,.48,ray.y));
         float glow=pow(max(dot(ray,normalize(vec3(-.65,.21,-.73))),0.),10.);
-        vec3 day=mix(sky,vec3(1.,.906,.705),.58*glow);
+        vec3 day=mix(sky,vec3(1.,.91,.72),.43*glow);
+        vec2 cloudUV=ray.xz/(1.+max(0.,ray.y))*6.;
+        float cloud=smoothstep(.64,.78,.72*meadowNoise(cloudUV)+.28*meadowNoise(2.8*cloudUV));
+        day=mix(day,vec3(.97,.96,.88),cloud*.66*smoothstep(.03,.16,ray.y));
         vec3 dark=mix(vec3(.155,.226,.325),vec3(.042,.071,.16),smoothstep(-.03,.43,ray.y));
         vec3 moon=normalize(vec3(-.56,.32,-.76));
         float delta=length(ray-moon);
@@ -74,7 +77,7 @@ void main(){
     // The overhead eye is high above the clearing. Using its full slant
     // distance would put even the map centre inside the distant-ridge fog.
     float dist=overview?length(world.xz)*.21:length(eye-world);
-    if(mat.z<-.5){
+    if(mat.z<-.5 && mat.z>-1.5){
         float morning=pow(max(dot(normalize(world-eye),normalize(vec3(-.65,.21,-.73))),0.),6.);
         vec3 air=mix(vec3(.68,.79,.79),vec3(.92,.86,.70),morning*.72);
         float mist=.10+.23*smoothstep(28.,66.,dist)+.14*(1.-smoothstep(.2,5.5,world.y));
@@ -83,7 +86,7 @@ void main(){
     }
     vec3 base=color;
     vec2 groundMask=mat.z>.5?texture(canopyShade,world.xz/(2.*shadeHalfExtent)+.5).rg:vec2(0.);
-    if(mat.z>.5)base=mix(base,vec3(.68,.555,.395),groundMask.g);
+    if(mat.z>.5)base=mix(base,vec3(.78,.624,.414),groundMask.g);
     if(useTexture && mat.z>0.5){
         float grain=texture(detail,mat.xy).r;
         // Soil and moss share the tile atlas but differ in grain and scale.
@@ -112,6 +115,7 @@ void main(){
             result*=mix(vec3(1.),vec3(.56,.69,.78),shade*(1.-.80*night));
         }
     }else result*=mix(vec3(1.),vec3(.35,.43,.56),night);
+    if(mat.z<-1.5)result=mix(result,vec3(1.,.71,.28),night*.92);
     float fog=smoothstep(16.,98.,dist);
     vec3 fogColor=mix(vec3(.63,.76,.725),vec3(.112,.174,.255),night);
     outColor=vec4(mix(result,fogColor,fog*.88),treeAlpha);

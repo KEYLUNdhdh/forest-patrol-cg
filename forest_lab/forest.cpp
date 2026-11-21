@@ -132,7 +132,9 @@ void treeBranch(Mesh& m, Vec3 start, Vec3 dir, float length, float radius, int l
 void tree(Mesh& m, Vec3 at, float scale, int level, bool fir, std::uint32_t seed) {
     Rng rng(seed);
     const Color bark = (fir ? Color{0.32f, 0.30f, 0.255f} : Color{0.46f, 0.365f, 0.28f}) * rng.range(0.88f, 1.14f);
-    const Color leaves = (fir ? Color{0.245f, 0.415f, 0.343f} : Color{0.42f, 0.55f, 0.33f}) * rng.range(0.86f, 1.10f);
+    const Color firs[]={{.14f,.44f,.35f},{.20f,.49f,.40f},{.19f,.41f,.39f}};
+    const Color broad[]={{.39f,.66f,.23f},{.61f,.72f,.24f},{.85f,.56f,.20f},{.35f,.62f,.28f}};
+    const Color leaves=(fir?firs[seed%3]:broad[(seed/5)%4])*rng.range(.91f,1.07f);
     const Vec3 up = normalize({rng.range(-0.045f, 0.045f), 1.0f, rng.range(-0.045f, 0.045f)});
     const Vec3 fork = at + up * ((fir ? 1.01f : 0.86f) * scale);
     branchTube(m, at, fork, 0.235f * scale, 0.137f * scale, bark, 8);
@@ -144,6 +146,14 @@ void tree(Mesh& m, Vec3 at, float scale, int level, bool fir, std::uint32_t seed
                    0.095f * scale, 0.018f * scale, bark, 5);
     }
     treeBranch(m, fork, up, (fir ? 1.72f : 1.52f) * scale, 0.137f * scale, level, bark, leaves, fir, true, rng.next());
+    if(!fir){
+        // Rounded crown masses keep the oak silhouette distinct from a spruce.
+        for(int i=0;i<4;++i){
+            Vec3 d=horizontal(i*2.39996f+.003f*(seed%1000));
+            Vec3 mid=at+d*(i==3?0.f:.82f*scale)+Vec3{0,(i==3?3.60f:2.93f)*scale,0};
+            addEllipsoid(m,mid,{1.17f*scale,.97f*scale,1.15f*scale},leaves*(.90f+.055f*i),7,4);
+        }
+    }
     if(fir) {
         // Layered skirts make the evergreen silhouette legible between the
         // recursively generated twig tips. Irregular hems keep tiers distinct.
@@ -185,7 +195,10 @@ void distantRidge(Mesh& m,float radius,float baseHeight,Color lower,Color upper,
     // ranges don't share the same valleys when seen from across the clearing.
     rng.next();rng.next();
     const float phase=rng.range(0,2*pi);
-    auto height=[&](float a){return baseHeight+2.1f*std::sin(3*a+phase)+1.3f*std::cos(5*a-phase)+.65f*std::sin(9*a+phase)+.27f*std::cos(14*a+phase);};
+    auto height=[&](float a){
+        float peaks=std::pow(1.f-std::abs(std::sin(3.5f*a+phase)),2.f);
+        return baseHeight*(.72f+.70f*peaks)+3.4f*std::sin(3*a+phase)+2.5f*std::cos(5*a-phase)+1.6f*std::sin(9*a+phase);
+    };
     auto vertex=[&](float a,float y) {return horizontal(a)*radius+Vec3{0,y,0};};
     auto tri=[&](Vec3 a,Vec3 b,Vec3 c,Color ca,Color cb,Color cc) {
         for(auto v : {Vertex{a,{0,1,0},ca,0,0,-1},Vertex{b,{0,1,0},cb,0,0,-1},Vertex{c,{0,1,0},cc,0,0,-1}})m.vertices.push_back(v);
@@ -307,6 +320,96 @@ void grass(Mesh& m, Vec3 at, float height, Rng& rng) {
     }
 }
 
+float sat(float t){return std::clamp(t,0.f,1.f);}
+Color mixTint(Color a,Color b,float t){return a+(b-a)*sat(t);}
+Color landTint(float x,float z){
+    float drift=.5f+.5f*std::sin(.19f*x+.13f*z+1.5f*std::sin(.16f*z));
+    Color c=mixTint({.32f,.58f,.24f},{.52f,.68f,.29f},drift);
+    float forest=sat((x-9)/16)*sat((24-z)/14);
+    c=mixTint(c,mixTint({.18f,.44f,.32f},{.33f,.55f,.32f},drift),forest);
+    float south=sat((z-8)/16)*sat((54-std::abs(x-10))/20);
+    c=mixTint(c,mixTint({.46f,.69f,.30f},{.70f,.76f,.37f},drift),south);
+    float rim=WorldMap::rimDistance(point(x,z));
+    float scree=sat((rim+3.4f+.36f*std::sin(.65f*x+.41f*z))/3.4f);
+    Color face=mixTint({.43f,.46f,.49f},{.67f,.62f,.52f},drift);
+    // Rock shows on the steep face; the high shelf supports patchy sage and
+    // heather again instead of turning every square metre beyond it grey.
+    face=mixTint(face,mixTint({.31f,.51f,.37f},{.54f,.58f,.40f},drift),sat((rim-2.4f)/3.5f));
+    return mixTint(c,face,scree);
+}
+// Small field flowers use folded petals instead of spheres; cluster colour
+// and spacing matter more at a distance than extra triangles per bloom.
+void wildflower(Mesh& m,Vec3 p,float h,Color ink,bool spike,float angle){
+    Vec3 head=p+Vec3{.07f*h,h,.11f*h},side=horizontal(angle),up{0,1,0};
+    Color leafTint{.23f,.48f,.17f};
+    m.tri(p+side*.022f,p-side*.022f,head,leafTint);
+    m.tri(p+up*(h*.26f),p+side*(h*.36f)+up*(h*.54f),p+side*.06f+up*(h*.31f),leafTint);
+    if(spike){
+        for(int j=0;j<3;++j){Vec3 a=head-up*(h*.40f)+up*(j*h*.16f);float r=h*(.20f-.04f*j);
+            for(int k=0;k<5;++k)m.tri(a+horizontal(k*2*pi/5+angle)*r,a+up*h*.24f,
+                a+horizontal((k+1)*2*pi/5+angle)*r,ink*(.87f+.06f*j));}
+    }else{
+        for(int k=0;k<6;++k){
+            Vec3 d=horizontal(k*pi/3+angle),t=point(-d.z,d.x);
+            Vec3 l=head+d*(h*.19f)+t*h*.11f,r=head+d*(h*.19f)-t*h*.11f;
+            m.quad(head,l,head+d*h*.32f+up*h*.07f,r,ink);
+        }
+        m.tri(head+side*.045f,head+up*.062f,head-side*.045f,{1,.70f,.14f});
+    }
+}
+void plantDrifts(Chunks& chunks,const WorldMap& world){
+    const Color inks[]={{.96f,.29f,.26f},{1,.83f,.29f},{.995f,.94f,.79f},{.62f,.40f,.86f},{.39f,.58f,.94f}};
+    Rng rng(0x6a31d);
+    auto patch=[&](Vec3 center,float rx,float rz,int count,int dye,bool spike){
+        for(int i=0;i<count;++i){
+            float t=rng.range(0,2*pi),r=std::sqrt(rng.range(0,1));
+            Vec3 p=WorldMap::ground(center+point(rx*r*std::cos(t),rz*r*std::sin(t)));
+            if(world.roads.distance(p)<1.78f)continue;
+            auto& m=chunks[WorldMap::chunk(p)].mesh;
+            wildflower(m,p,rng.range(.31f,.65f),inks[dye]*rng.range(.92f,1.04f),spike,t);
+        }
+    };
+    // Planted rows in the courtyard, wild drifts along the meadow contours.
+    for(int j=0;j<4;++j)patch(point(-26.5f,-35+j*1.14f),4.2f,.39f,48,j,j==3);
+    // Stepping stones meet the actual inspection node and the east-facing door.
+    Vec3 start=world.roads.node(Place::Farm).p,end=point(-31.5f,-29);
+    for(int i=0;i<=10;++i){
+        float t=i/10.f;Vec3 p=WorldMap::ground(start*(1-t)+end*t+point(.22f*std::sin(i*2.f),0));
+        addEllipsoid(chunks[WorldMap::chunk(p)].mesh,p+Vec3{0,.026f,0},
+            {.48f+.05f*(i%3),.052f,.36f},{.62f,.61f,.51f},7,3);
+    }
+    for(int j=0;j<2;++j){
+        Vec3 p=WorldMap::ground(point(-26.5f,-35+j*2.29f+.54f));
+        auto& bed=chunks[WorldMap::chunk(p)].mesh;
+        addBox(bed,p+Vec3{0,.025f,0},{8.5f,.055f,2.2f},{.41f,.31f,.19f});
+        for(float side:{-1.f,1.f}){
+            addBox(bed,p+Vec3{0,.068f,side*1.1f},{8.5f,.11f,.11f},{.62f,.48f,.30f});
+            addBox(bed,p+Vec3{side*4.2f,.068f,0},{.11f,.11f,2.2f},{.62f,.48f,.30f});
+        }
+    }
+    for(int j=0;j<75;++j){
+        float x=rng.range(-18,38),z=rng.range(15,48)+2.f*std::sin(.17f*x);
+        int dye=(j/3)%5;patch(point(x,z),rng.range(2.0f,4.0f),rng.range(.9f,1.8f),25,dye,dye>=3);
+    }
+    for(auto& edge:world.roads.edges)for(float s=1.6f;s<edge.length()-1;s+=5.1f){
+        Vec3 p=edge.at(s),d=normalize(edge.at(s+.2f)-p);
+        int dye=int(rng.next()%5);
+        patch(p+point(-d.z,d.x)*(rng.next()%2?2.65f:-2.65f),1.3f,1.1f,17,dye,dye>=3);
+    }
+    // Golden grain beside the north and west fences; furrows read at map scale.
+    for(auto origin:{point(-43,-47),point(-56,-34)}){
+        for(int row=0;row<9;++row){
+            Vec3 a=origin+point(row*.86f,0),b=a+point(0,6),side=point(.32f,0),lift{0,.025f,0};
+            auto& soil=chunks[WorldMap::chunk(a)].mesh;
+            soil.quad(WorldMap::ground(a-side)+lift,WorldMap::ground(b-side)+lift,
+                      WorldMap::ground(b+side)+lift,WorldMap::ground(a+side)+lift,{.52f,.38f,.20f});
+            for(int j=0;j<24;++j){
+                Vec3 p=WorldMap::ground(a+point(rng.range(-.21f,.21f),j*.25f));
+                wildflower(soil,p,rng.range(.57f,.90f),mixTint({.92f,.61f,.17f},{1.f,.85f,.39f},rng.range(0,1)),true,rng.range(0,6));
+            }
+        }
+    }
+}
 
 } // namespace
 
@@ -317,14 +420,15 @@ Chunks buildCountryside(const WorldMap& world,int depth){
         int x0=id%8*16-64,z0=id/8*16-64;
         auto ground=[&](float x,float z){return WorldMap::ground(point(x,z));};
         for(int z=z0;z<z0+16;++z)for(int x=x0;x<x0+16;++x){
-            Color grass={.335f,.485f,.31f};
-            if(z>10)grass+=Color{.065f,.048f,-.027f}*std::min(1.f,(z-10)/16.f);
-            m.quad(ground(x,z),ground(x,z+1),ground(x+1,z+1),ground(x+1,z),grass);
+            auto first=m.vertices.size();
+            m.quad(ground(x,z),ground(x,z+1),ground(x+1,z+1),ground(x+1,z),{});
+            for(size_t k=first;k<m.vertices.size();++k){auto& v=m.vertices[k];v.color=landTint(v.pos.x,v.pos.z);}
         }
         applyWorldTexture(m,0,.65f);
         Rng rng(4917+id*391);
         for(int i=0;i<32;++i){
             float x=x0+rng.range(0,16),z=z0+rng.range(0,16);Vec3 p=ground(x,z);
+            if(WorldMap::rimDistance(p)>-.25f)continue;
             float dist=world.roads.distance(p);if(dist<1.8f)continue;
             bool garden=x>-32&&x<-22&&z>-38&&z<-27;
             bool house=false;
@@ -341,6 +445,7 @@ Chunks buildCountryside(const WorldMap& world,int depth){
             }
         }
     }
+    plantDrifts(chunks,world);
     for(const auto& e:world.roads.edges)for(float s=.9f;s<e.length()-.5f;s+=1.7f){
         Vec3 p=e.at(s),f=normalize(e.at(s+.1f)-p),side={-f.z,0,f.x};
         p=WorldMap::ground(p+side*(e.halfWidth*(std::sin(s*47)>0?.89f:-.87f)));
@@ -348,15 +453,17 @@ Chunks buildCountryside(const WorldMap& world,int depth){
     }
     for(const auto& o:world.instances){
         auto& c=chunks[WorldMap::chunk(o.p)];auto& mesh=c.mesh;
-        if(o.kind!=Prop::Pine&&o.kind!=Prop::Oak){drawProp(mesh,o);continue;}
         size_t first=mesh.vertices.size();
-        int levels=world.roads.distance(o.p)>12?std::min(depth,3):depth;
-        tree(mesh,o.p,o.scale,levels,o.kind==Prop::Pine,2026+o.id*719);
+        bool canopy=o.kind==Prop::Pine||o.kind==Prop::Oak;
+        if(canopy){
+            int levels=world.roads.distance(o.p)>12?std::min(depth,3):depth;
+            tree(mesh,o.p,o.scale,levels,o.kind==Prop::Pine,2026+o.id*719);
+        }else drawProp(mesh,o);
         Vec3 lo=o.p,hi=o.p;
         for(size_t i=first;i<mesh.vertices.size();++i){Vec3 v=mesh.vertices[i].pos;
             lo={std::min(lo.x,v.x),std::min(lo.y,v.y),std::min(lo.z,v.z)};
             hi={std::max(hi.x,v.x),std::max(hi.y,v.y),std::max(hi.z,v.z)};}
-        c.trees.push_back({first,mesh.vertices.size(),lo,hi,o.id});
+        (canopy?c.trees:c.propCasters).push_back({first,mesh.vertices.size(),lo,hi,o.id});
     }
     for(auto& c:chunks){
         c.lo=c.hi=c.mesh.vertices.front().pos;
@@ -366,17 +473,44 @@ Chunks buildCountryside(const WorldMap& world,int depth){
     }
     return chunks;
 }
-Mesh buildHorizon(){
+Mesh buildFringe(){
     Mesh m;
+    Rng rng(0x57466);
     for(int side=0;side<4;++side){
-        auto rotate=[&](float x,float z,float y){return transformPoint(rotationY(side*pi*.5f),{x,y,z});};
+        auto edge=[&](float x){switch(side){case 0:return point(x,64);case 1:return point(64,-x);
+            case 2:return point(-x,-64);default:return point(-64,x);}};
+        auto skirt=[&](float x,float t){
+            Vec3 start=WorldMap::ground(edge(x));float a=std::atan2(start.z,start.x);
+            Vec3 end=normalize(xz(start))*(99.f+3.6f*std::sin(5*a)+2.8f*std::cos(9*a));
+            end.y=1.1f+1.7f*std::sin(4*a)+1.2f*std::cos(7*a);
+            return start*(1-t)+end*t+Vec3{0,5.f*std::sin(pi*t)*(.8f+.46f*std::sin(11*a)),0};
+        };
         for(int x=-64;x<64;++x){
-            Vec3 a=WorldMap::ground(rotate(float(x),64,0)),b=WorldMap::ground(rotate(float(x+1),64,0));
-            m.quad(a,rotate(x*2.f,128,0),rotate((x+1)*2.f,128,0),b,{.34f,.46f,.36f});
+            for(int band=0;band<5;++band){
+                float t=band*.2f,u=(band+1)*.2f;
+                auto a=skirt(x,t),b=skirt(x,u),c=skirt(x+1,u),d=skirt(x+1,t);
+                auto tone=[&](Vec3 p,float f){return mixTint(landTint(p.x,p.z),
+                    mixTint({.26f,.47f,.41f},{.38f,.56f,.47f},.5f+.5f*std::cos(.29f*p.x+.37f*p.z)),f*1.5f);};
+                auto first=m.vertices.size();m.quad(a,b,c,d,{});
+                for(size_t k=first;k<m.vertices.size();++k){auto& v=m.vertices[k];v.color=tone(v.pos,(gap(v.pos,a)<.001f||gap(v.pos,d)<.001f)?t:u);}
+                applyWorldTexture(m,first,.65f);
+            }
+            if(rng.range(0,1)<.48f){
+                auto root=skirt(x,rng.range(.23f,.90f));float h=rng.range(2.3f,5.9f);
+                for(int tier=0;tier<3;++tier)for(int k=0;k<6;++k){
+                    auto base=root+Vec3{0,h*(.08f+tier*.22f),0};float w=h*(.23f-tier*.048f);
+                    m.tri(base+horizontal(k*pi/3)*w,base+Vec3{0,h*.48f,0},base+horizontal((k+1)*pi/3)*w,
+                        Color{.17f,.39f,.33f}*(.92f+.07f*tier+.045f*(k%3)));
+                }
+            }
         }
     }
-    distantRidge(m,128.f,14.f,{.63f,.74f,.72f},{.54f,.68f,.71f},42);
-    distantRidge(m,104.f,9.f,{.48f,.59f,.51f},{.40f,.55f,.50f},27);return m;
+    return m;
+}
+Mesh buildHorizon(){
+    Mesh m;
+    distantRidge(m,132.f,21.f,{.49f,.70f,.77f},{.40f,.67f,.80f},42);
+    distantRidge(m,105.f,13.f,{.37f,.57f,.61f},{.29f,.52f,.58f},27);return m;
 }
 bool visible(const ForestChunk& c,const Mat4& vp){
     // Positive vertex of each AABB against the six clip planes.
