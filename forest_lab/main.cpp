@@ -182,7 +182,7 @@ class App {
     Buffer predictionLine_;
     Buffer navPath_;
     static constexpr Color navInk{1.f,.84f,.13f};
-    static constexpr Color patrolInk{.13f,.94f,.93f},rabbitInk{1.f,.34f,.70f};
+    static constexpr Color patrolInk{.13f,.94f,.93f},rabbitInk{.87f,.23f,.55f},predictionInk{.96f,.47f,.70f};
     Robot robot_;
     LensControls lens_;
     Daylight daylight_;
@@ -269,11 +269,14 @@ class App {
         if(trailRevision_!=trail.revision()){
             Mesh mesh;
             for(size_t i=1;i<samples.size();++i)
-                ribbon(mesh,samples[i-1],samples[i],.17f,.105f,rabbitInk);
+                ribbon(mesh,samples[i-1],samples[i],.095f,.105f,rabbitInk);
             rabbitTrack_.upload(mesh,GL_DYNAMIC_DRAW);
             trailRevision_=trail.revision();
         }
         renderer_.draw(rabbitTrack_,1);
+        Mesh marker;
+        addEllipsoid(marker,motion_.rabbit.position+Vec3{0,.14f,0},{.25f,.12f,.25f},rabbitInk,10,3);
+        rabbitTip_.upload(marker,GL_STREAM_DRAW);renderer_.draw(rabbitTip_,1);
         // Join the most recent stored sample to the rabbit's actual feet.
         Mesh tip;ribbon(tip,samples.back(),motion_.rabbit.position,.17f,.105f,rabbitInk);
         if(!tip.vertices.empty()){rabbitTip_.upload(tip,GL_STREAM_DRAW);renderer_.draw(rabbitTip_,1);}
@@ -290,7 +293,7 @@ class App {
                 // This keeps each dash the same length even while accelerating.
                 for(double start=std::floor(arc/period)*period;start<arc+len;start+=period){
                     double lo=std::max(arc,start),hi=std::min(arc+len,start+ink);
-                    if(hi>lo)ribbon(dashes,from+delta*float((lo-arc)/len),from+delta*float((hi-arc)/len),.17f,.105f,rabbitInk);
+                    if(hi>lo)ribbon(dashes,from+delta*float((lo-arc)/len),from+delta*float((hi-arc)/len),.085f,.105f,predictionInk);
                 }
                 arc+=len;
             }
