@@ -10,6 +10,9 @@ struct RabbitController {
     float turnAccum=0,turnClock=0;
     Vec3 turnOrigin{};
     bool turnOriginReady=false;
+    Vec3 lastAt{},orbitOrigin{};
+    float orbitTravel=0,orbitClock=0;
+    bool positionReady=false;
     void reset(unsigned seed);
     Vec3 step(float dt,Vec3 at,Vec3 robot,const CollisionWorld&,bool guided,Vec3 guide,float speedFactor=1.f);
 };

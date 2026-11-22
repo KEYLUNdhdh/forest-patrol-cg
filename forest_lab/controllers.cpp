@@ -28,6 +28,17 @@ Vec3 RabbitController::step(float dt,Vec3 at,Vec3 robot,const CollisionWorld& so
     }
     noiseTime-=dt;
     auto unit=[&](){return float(rng()>>8)/16777216.f;};
+    if(!positionReady){lastAt=at;orbitOrigin=at;positionReady=true;}
+    else {orbitTravel+=gap(at,lastAt);lastAt=at;}
+    orbitClock+=dt;
+    // Detect a genuine orbit by path length versus net displacement. The
+    // previous angular-only guard missed larger circles around the robot.
+    if(orbitClock>=2.5f&&orbitTravel>=4.0f&&gap(at,orbitOrigin)<3.2f){
+        Vec3 escape=xz(at-robot);
+        if(length(escape)<.2f)escape=dir(heading+pi*.5f);
+        heading=yaw(escape);omega=0;intent=0;noiseTime=.25f+.4f*unit();
+        orbitOrigin=at;orbitTravel=0;orbitClock=0;turnAccum=0;turnClock=0;
+    }
     if(noiseTime<=0){noiseTime=.5f+unit();intent=(unit()-.5f)*2.2f;}
     omega+=(intent-omega)*(-std::expm1(-dt/.7f));
     Vec3 meadow=point(15,32)-xz(at);
@@ -35,7 +46,13 @@ Vec3 RabbitController::step(float dt,Vec3 at,Vec3 robot,const CollisionWorld& so
     // Small angular change per simulation step, not a fresh heading every frame.
     desired+=normalize(meadow)*(dt*std::clamp((length(meadow)-9)*.028f,0.f,1.7f));
     float pace=state==RabbitState::Alert?0.f:state==RabbitState::Flee?2.75f:1.12f;
-    if(state==RabbitState::Flee)desired=normalize(xz(at-robot))+dir(heading)*.32f;
+    if(state==RabbitState::Flee){
+        // Escape must dominate the old heading. Blending a large amount of
+        // tangential inertia made the rabbit orbit a nearby robot instead of
+        // increasing its separation from it.
+        const Vec3 away=normalize(xz(at-robot));
+        desired=normalize(away*1.25f+normalize(meadow)*.35f+dir(heading)*.08f);
+    }
     if(guided){desired=normalize(xz(guide-at));pace=gap(at,guide)>.45f?3.85f:0;set(RabbitState::Flee);}
     pace*=speedFactor;
     for(Vec3 axis:{point(1,0),point(-1,0),point(0,1),point(0,-1)})

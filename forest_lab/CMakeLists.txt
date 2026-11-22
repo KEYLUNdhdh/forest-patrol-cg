@@ -13,6 +13,9 @@ add_custom_target(forest_assets
         "$<TARGET_FILE_DIR:forest_lab>/assets"
     VERBATIM)
 add_dependencies(forest_lab forest_assets)
+add_executable(forest_rabbit_orbit_tests rabbit_orbit_tests.cpp)
+target_link_libraries(forest_rabbit_orbit_tests PRIVATE forest_motion)
+add_test(NAME forest_rabbit_orbit COMMAND forest_rabbit_orbit_tests)
 
 if(BUILD_TESTING)
     add_executable(forest_prediction_tests prediction_tests.cpp)
