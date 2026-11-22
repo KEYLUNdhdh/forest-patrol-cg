@@ -14,6 +14,16 @@ int main(){
             m.update(1.f/120,{});
             if(!chasing&&m.mode==Mode::Chase){chasing=true;start=m.rabbit.position;prev=start;travelled=0;}
             if(chasing){travelled+=gap(prev,m.rabbit.position);prev=m.rabbit.position;}
+            if(chasing&&i%1200==0){
+                const auto forecast=m.predictRabbit();
+                float forecastTravel=0;
+                for(size_t k=1;k<forecast.points.size();++k)forecastTravel+=gap(forecast.points[k-1],forecast.points[k]);
+                const float forecastNet=gap(forecast.points.front(),forecast.points.back());
+                if(forecastTravel>12.f&&forecastNet<2.f){
+                    std::cerr<<"FARM_FORECAST_ORBIT seed="<<seed<<" at="<<i/120.f<<" travel="<<forecastTravel<<" net="<<forecastNet<<"\n";
+                    return 1;
+                }
+            }
         }
         if(chasing&&travelled>25.f&&gap(start,m.rabbit.position)<3.f){
             std::cerr<<"FARM_ORBIT seed="<<seed<<" travel="<<travelled<<" net="<<gap(start,m.rabbit.position)<<"\n";

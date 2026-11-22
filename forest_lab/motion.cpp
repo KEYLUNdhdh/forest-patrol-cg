@@ -59,7 +59,11 @@ RabbitPrediction Motion::predictRabbit()const{
     for(size_t i=1;i<out.points.size();++i){
         out.points[i]=advanceRabbit(shadow,out.points[i-1],player,dt);
         // Same ordering as tick(): the rabbit observes the start-of-step player.
-        if(i<=120&&dot(robotVelocity_,robotVelocity_)>0)
+        // Keep the robot's short-term velocity extrapolation for the whole
+        // four-second forecast. Freezing the robot after one second leaves
+        // the rabbit fleeing from a stale point and creates a false loop in
+        // the displayed prediction line.
+        if(dot(robotVelocity_,robotVelocity_)>0)
             player=solid_.moveAndSlide(player,robotVelocity_*dt,radius_);
         if(mode==Mode::Chase&&chaseState==ChaseState::Pursuing&&follower.route.complete()&&
            withinCapture(player,out.points[i]))shadow.state=RabbitState::Caught;

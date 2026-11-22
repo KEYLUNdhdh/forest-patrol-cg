@@ -60,8 +60,8 @@ Vec3 RabbitController::step(float dt,Vec3 at,Vec3 robot,const CollisionWorld& so
         const Vec3 toMeadow=normalize(xz(guide-at));
         const Vec3 away=normalize(xz(at-robot));
         const float separation=gap(at,robot);
-        const float fleeWeight=separation<6.f?1.25f:.45f;
-        desired=normalize(toMeadow*.85f+away*fleeWeight+dir(heading)*.05f);
+        if(separation<6.f) desired=normalize(away*2.5f+toMeadow*.15f);
+        else desired=toMeadow;
         pace=gap(at,guide)>.45f?3.85f:0;
         set(RabbitState::Flee);
     }
