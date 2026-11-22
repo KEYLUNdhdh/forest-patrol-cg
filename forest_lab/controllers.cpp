@@ -39,8 +39,8 @@ Vec3 RabbitController::step(float dt,Vec3 at,Vec3 robot,const CollisionWorld& so
         heading=yaw(escape);omega=0;intent=0;noiseTime=.25f+.4f*unit();
         orbitOrigin=at;orbitTravel=0;orbitClock=0;turnAccum=0;turnClock=0;
     }
-    if(noiseTime<=0){noiseTime=.5f+unit();intent=(unit()-.5f)*2.2f;}
-    omega+=(intent-omega)*(-std::expm1(-dt/.7f));
+    if(noiseTime<=0){noiseTime=.28f+.42f*unit();intent=(unit()-.5f)*1.25f;}
+    omega+=(intent-omega)*(-std::expm1(-dt/.42f));
     Vec3 meadow=point(15,32)-xz(at);
     Vec3 desired=dir(heading+omega*dt);
     // Small angular change per simulation step, not a fresh heading every frame.
@@ -53,7 +53,18 @@ Vec3 RabbitController::step(float dt,Vec3 at,Vec3 robot,const CollisionWorld& so
         const Vec3 away=normalize(xz(at-robot));
         desired=normalize(away*1.25f+normalize(meadow)*.35f+dir(heading)*.08f);
     }
-    if(guided){desired=normalize(xz(guide-at));pace=gap(at,guide)>.45f?3.85f:0;set(RabbitState::Flee);}
+    if(guided){
+        // Farm showcase guidance used to overwrite Flee completely. When the
+        // robot was close, the rabbit then followed a tangent around fences
+        // instead of increasing separation, producing the visible loop.
+        const Vec3 toMeadow=normalize(xz(guide-at));
+        const Vec3 away=normalize(xz(at-robot));
+        const float separation=gap(at,robot);
+        const float fleeWeight=separation<6.f?1.25f:.45f;
+        desired=normalize(toMeadow*.85f+away*fleeWeight+dir(heading)*.05f);
+        pace=gap(at,guide)>.45f?3.85f:0;
+        set(RabbitState::Flee);
+    }
     pace*=speedFactor;
     for(Vec3 axis:{point(1,0),point(-1,0),point(0,1),point(0,-1)})
         desired=desired-axis*std::clamp((dot(at,axis)-50.f)*.23f,0.f,2.f);
