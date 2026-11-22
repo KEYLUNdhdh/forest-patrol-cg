@@ -7,7 +7,7 @@ class GroundTrail {
     std::deque<Vec3> points_;
     std::uint64_t revision_=0;
 public:
-    static constexpr size_t capacity=2048;
+    static constexpr size_t capacity=256;
     void reset(Vec3 p){points_.assign(1,p);++revision_;}
     void record(Vec3 p){
         if(points_.empty()){reset(p);return;}

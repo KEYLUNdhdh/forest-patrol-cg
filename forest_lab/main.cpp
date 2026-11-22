@@ -295,8 +295,16 @@ class App {
         Vec3 from=motion_.rabbit.position;
         Mesh dashes;double arc=0;
         constexpr double period=.84,ink=.51;
+        std::vector<Vec3> predicted;
+        predicted.reserve(RabbitPrediction::horizon);
         for(int i=1;i<=RabbitPrediction::horizon;++i){
             Vec3 to=samplesAhead[first+i],delta=to-from;
+            bool revisits=false;
+            if(predicted.size()>18){
+                for(std::size_t k=0;k+8<predicted.size();++k)
+                    if(gap(to,predicted[k])<.80f){revisits=true;break;}
+            }
+            if(revisits)break;
             const double len=gap(from,to);
             if(len>0){
                 // Intersect this physics segment with the painted arc intervals.
@@ -307,6 +315,7 @@ class App {
                 }
                 arc+=len;
             }
+            predicted.push_back(to);
             from=to;
         }
         if(!dashes.vertices.empty()){predictionLine_.upload(dashes,GL_STREAM_DRAW);renderer_.draw(predictionLine_,1);}
@@ -760,23 +769,55 @@ public:
     }
     void showcaseLongFrame(int frame) {
         constexpr int fps=30;
+        const float seconds=frame/float(fps);
         if(frame==0){
             action(Reset);
             path_=true;
             patrolRouteVisible_=true;
             lens_.view=View::Follow;
         }
+        // Model proof: each view contains a visible transform or animation.
         if(frame==15*fps){action(Manual);lens_.view=View::Front;menu_=true;}
-        if(frame==28*fps){lens_.view=View::Side;menu_=false;}
-        if(frame==40*fps){lens_.view=View::Top;}
-        if(frame==50*fps){action(Skin);action(Wave);}
+        if(seconds>=15&&seconds<27){
+            turn_=.28f*std::sin((seconds-15)*1.15f);
+            arm_=.95f*(.5f+.5f*std::sin((seconds-15)*2.2f));
+        }
+        if(frame==27*fps){lens_.view=View::Side;turn_=0;}
+        if(seconds>=27&&seconds<39)actorScale_=.82f+.36f*(.5f+.5f*std::sin((seconds-27)*1.3f));
+        if(frame==39*fps){lens_.view=View::Top;turn_=0;actorScale_=1;}
+        if(seconds>=39&&seconds<50)turn_=std::remainder((seconds-39)*.85f,2*pi);
+        if(frame==50*fps){action(Skin);action(Wave);lens_.view=View::Rabbit;turn_=0;}
+        if(seconds>=50&&seconds<70){
+            actorScale_=.92f+.16f*(.5f+.5f*std::sin((seconds-50)*1.8f));
+            arm_=.95f*(.5f+.5f*std::sin((seconds-50)*2.4f));
+        }
+        // World proof: fixed camera, recursive depth, lighting and texture
+        // switches remain visible long enough to compare.
         if(frame==70*fps){action(Reset);lens_.view=View::Rabbit;depth_=1;rebuildForest();}
-        if(frame==85*fps){depth_=4;rebuildForest();}
-        if(frame==100*fps){action(Light);action(Texture);}
-        if(frame==112*fps){action(TimeSwitch);}
-        if(frame==140*fps){action(TimeSwitch);}
-        if(frame==125*fps){guidesVisible_=true;lens_.view=View::Overview;}
-        if(frame==155*fps){guidesVisible_=false;lens_.view=View::Follow;action(Patrol);}
+        if(frame==82*fps){depth_=4;rebuildForest();}
+        if(frame==94*fps){action(Light);}
+        if(frame==104*fps){action(Texture);}
+        if(frame==114*fps){action(Texture);action(Light);}
+        if(frame==122*fps){action(TimeSwitch);}
+        // Bezier proof: control polygon, top map, then a moving patrol shot.
+        if(frame==125*fps){guidesVisible_=true;lens_.view=View::Overview;action(Patrol);}
+        if(frame==137*fps){lens_.view=View::Top;}
+        if(frame==147*fps){lens_.view=View::Follow;}
+        if(frame==155*fps){guidesVisible_=false;lens_.view=View::Free;menu_=true;}
+        // Camera/interaction proof: a continuous free-camera sweep and menu.
+        if(seconds>=155&&seconds<185){
+            freePos_.x=-18.f+8.f*std::sin((seconds-155)*.24f);
+            freePos_.z=-18.f+8.f*std::cos((seconds-155)*.24f);
+            freeYaw_=std::atan2(-freePos_.x,18.f-freePos_.z);
+            freePitch_=-.22f+.06f*std::sin((seconds-155)*.4f);
+        }
+        if(frame==175*fps){menu_=false;lens_.view=View::Follow;}
+        if(frame==185*fps){
+            action(FarmRun);
+            path_=true;
+            patrolRouteVisible_=true;
+            lens_.view=View::Follow;
+        }
         if(frame==185*fps){
             action(FarmRun);
             path_=true;
@@ -786,7 +827,8 @@ public:
         if(frame==230*fps){lens_.view=View::Rabbit;}
         if(frame==260*fps){lens_.view=View::Overview;}
         if(frame==280*fps){action(TimeSwitch);}
-        if(frame==290*fps){lens_.view=View::Overview;}
+        if(frame==290*fps){lens_.view=View::Overview;lens_.overviewSpan=.82f;}
+        if(seconds>=290)lens_.overviewSpan=.82f+.12f*(.5f+.5f*std::sin((seconds-290)*.8f));
         tick(1.f/fps,false);
     }
     void log()const {
