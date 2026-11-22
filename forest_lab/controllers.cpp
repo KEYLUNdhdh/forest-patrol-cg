@@ -6,7 +6,16 @@ float yaw(Vec3 v){return std::atan2(v.x,v.z);}
 Vec3 dir(float a){return point(std::sin(a),std::cos(a));}
 float turn(float a,float b,float max){return a+std::clamp(std::remainder(b-a,2*pi),-max,max);}
 }
-void RabbitController::reset(unsigned seed){*this=RabbitController{};rng.seed(seed);heading=-2.3f;}
+void RabbitController::reset(unsigned seed){
+    *this=RabbitController{};
+    rng.seed(seed);
+    auto unit=[&](){return float(rng()>>8)/16777216.f;};
+    // Do not make every run leave the spawn with the same heading. Explicit
+    // seeds remain reproducible; the interactive CLI supplies a fresh seed.
+    heading=(unit()*2.f-1.f)*pi;
+    intent=(unit()-.5f)*1.6f;
+    noiseTime=.25f+.55f*unit();
+}
 Vec3 RabbitController::step(float dt,Vec3 at,Vec3 robot,const CollisionWorld& solid,bool guided,Vec3 guide,float speedFactor){
     auto set=[&](RabbitState s){if(state!=s){state=s;stateTime=0;}};
     stateTime+=dt;float d=gap(at,robot);
@@ -38,7 +47,23 @@ Vec3 RabbitController::step(float dt,Vec3 at,Vec3 robot,const CollisionWorld& so
         float score=dot(v,normalize(desired))+.17f*dot(v,dir(heading));
         if(score>best){best=score;selected=aim+offset;}
     }
+    const float oldHeading=heading;
     heading=turn(heading,selected,dt*(state==RabbitState::Flee?4.6f:2.7f));
+    if(!turnOriginReady){turnOrigin=at;turnOriginReady=true;}
+    turnAccum+=std::abs(std::remainder(heading-oldHeading,2*pi));
+    turnClock+=dt;
+    // A local obstacle can make the short-horizon candidate scorer choose
+    // the same tangent direction repeatedly. Break that orbit instead of
+    // letting the rabbit draw circles around one point forever.
+    if(turnClock>2.4f){
+        if(turnAccum>4.6f&&gap(at,turnOrigin)<1.6f){
+            heading=(unit()*2.f-1.f)*pi;
+            omega=0;intent=0;noiseTime=.2f+.4f*unit();
+            turnOrigin=at;turnAccum=0;turnClock=0;
+        }else{
+            turnOrigin=at;turnAccum=0;turnClock=0;
+        }
+    }
     speed+=std::clamp(pace-speed,-dt*7,dt*5);
     return dir(heading)*(best<-1e8f?0:speed);
 }

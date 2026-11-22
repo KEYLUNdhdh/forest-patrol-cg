@@ -7,6 +7,9 @@ struct RabbitController {
     std::mt19937 rng;
     RabbitState state=RabbitState::Wander;
     float heading=0,omega=0,intent=0,noiseTime=0,stateTime=0,speed=0;
+    float turnAccum=0,turnClock=0;
+    Vec3 turnOrigin{};
+    bool turnOriginReady=false;
     void reset(unsigned seed);
     Vec3 step(float dt,Vec3 at,Vec3 robot,const CollisionWorld&,bool guided,Vec3 guide,float speedFactor=1.f);
 };

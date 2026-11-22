@@ -12,11 +12,13 @@
 #include "daylight.hpp"
 #include <GLFW/glfw3.h>
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
 #include <optional>
+#include <random>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -38,6 +40,7 @@ struct Options {
     std::optional<std::array<Vec3,2>> freePose;
     bool nav=false,patrolRoute=false;
     unsigned rabbitSeed=2026;
+    bool rabbitSeedExplicit=false;
     bool opaqueReference=false;
     bool night=false,twilight=false,farmRun=false,stats=false,benchmark=false;
     fs::path capture,asset;
@@ -54,7 +57,7 @@ void help() {
              <<"  --benchmark         time 180 real OpenGL frames after --seconds of simulation\n"
              <<"  --stats             log movement, navigation and average frame time\n"
              <<"  --nav               show the live chase route and last planning decision [V]\n"
-             <<"  --rabbit-seed N     choose the rabbit behaviour seed (default 2026)\n"
+             <<"  --rabbit-seed N     choose the rabbit behaviour seed (omit for a fresh random run)\n"
              <<"  --free-pose X Y Z TX TY TZ   free camera position and look target\n"
              <<"  --farm-run          replay the farmhouse gate pursuit\n"
              <<"  --showcase          27 seconds of 24 fps PPM frames on stdout\n"
@@ -79,7 +82,7 @@ Options args(int argc,char** argv) {
         else if(key=="--asset") o.asset=fs::path(take());
         else if(key=="--seconds") o.seconds=argFloat(take());
         else if(key=="--nav")o.nav=true;
-        else if(key=="--rabbit-seed"){int n=argInt(take());if(n<0)throw std::runtime_error("Expected a nonnegative seed");o.rabbitSeed=static_cast<unsigned>(n);}
+        else if(key=="--rabbit-seed"){int n=argInt(take());if(n<0)throw std::runtime_error("Expected a nonnegative seed");o.rabbitSeed=static_cast<unsigned>(n);o.rabbitSeedExplicit=true;}
         else if(key=="--free-pose"){
             std::array<Vec3,2> pose;for(auto& p:pose)p={argFloat(take()),argFloat(take()),argFloat(take())};
             if(length(pose[1]-pose[0])<.01f)throw std::runtime_error("Free camera needs a distinct target");
@@ -126,6 +129,11 @@ Options args(int argc,char** argv) {
     if(o.benchmark&&(o.showcase||o.showcaseLong||!o.capture.empty()))throw std::runtime_error("Benchmark cannot be combined with capture or showcase.");
     if((o.showcase||o.showcaseLong)&&!o.capture.empty())throw std::runtime_error("Choose either --showcase or --capture.");
     if(o.opaqueReference&&o.capture.empty())throw std::runtime_error("--opaque-reference requires --capture.");
+    if(!o.rabbitSeedExplicit){
+        std::random_device rd;
+        const auto now=static_cast<unsigned long long>(std::chrono::high_resolution_clock::now().time_since_epoch().count());
+        o.rabbitSeed=rd()^static_cast<unsigned>(now)^static_cast<unsigned>(now>>32);
+    }
     return o;
 }
 fs::path exeDir(const char* argv0) {
@@ -752,7 +760,6 @@ public:
     }
     void showcaseLongFrame(int frame) {
         constexpr int fps=30;
-        constexpr int sec=[](){return 300;}();
         if(frame==0){
             action(Reset);
             path_=true;
@@ -781,7 +788,6 @@ public:
         if(frame==280*fps){action(TimeSwitch);}
         if(frame==290*fps){lens_.view=View::Overview;}
         tick(1.f/fps,false);
-        (void)sec;
     }
     void log()const {
         const auto& a=motion_.robot;
