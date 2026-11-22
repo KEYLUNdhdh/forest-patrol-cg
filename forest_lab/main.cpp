@@ -775,21 +775,27 @@ public:
             path_=true;
             patrolRouteVisible_=true;
             lens_.view=View::Follow;
+            menu_=false;
         }
         // Model proof: each view contains a visible transform or animation.
-        if(frame==15*fps){action(Manual);lens_.view=View::Front;menu_=true;}
+        if(frame==15*fps){action(Manual);lens_.view=View::Front;menu_=false;path_=false;patrolRouteVisible_=false;}
         if(seconds>=15&&seconds<27){
             turn_=.28f*std::sin((seconds-15)*1.15f);
             arm_=.95f*(.5f+.5f*std::sin((seconds-15)*2.2f));
+            actorScale_=.94f+.12f*(.5f+.5f*std::sin((seconds-15)*1.7f));
         }
         if(frame==27*fps){lens_.view=View::Side;turn_=0;}
         if(seconds>=27&&seconds<39)actorScale_=.82f+.36f*(.5f+.5f*std::sin((seconds-27)*1.3f));
-        if(frame==39*fps){lens_.view=View::Top;turn_=0;actorScale_=1;}
-        if(seconds>=39&&seconds<50)turn_=std::remainder((seconds-39)*.85f,2*pi);
-        if(frame==50*fps){action(Skin);action(Wave);lens_.view=View::Rabbit;turn_=0;}
+        if(frame==39*fps){lens_.view=View::Top;turn_=0;actorScale_=1.22f;path_=false;patrolRouteVisible_=false;}
+        if(seconds>=39&&seconds<50){
+            turn_=std::remainder((seconds-39)*.85f,2*pi);
+            actorScale_=1.18f+.10f*(.5f+.5f*std::sin((seconds-39)*1.2f));
+        }
+        if(frame==50*fps){action(Skin);action(Wave);lens_.view=View::Front;turn_=0;actorScale_=1;}
         if(seconds>=50&&seconds<70){
             actorScale_=.92f+.16f*(.5f+.5f*std::sin((seconds-50)*1.8f));
             arm_=.95f*(.5f+.5f*std::sin((seconds-50)*2.4f));
+            if(frame==60*fps)lens_.view=View::Side;
         }
         // World proof: fixed camera, recursive depth, lighting and texture
         // switches remain visible long enough to compare.
@@ -800,7 +806,7 @@ public:
         if(frame==114*fps){action(Texture);action(Light);}
         if(frame==122*fps){action(TimeSwitch);}
         // Bezier proof: control polygon, top map, then a moving patrol shot.
-        if(frame==125*fps){guidesVisible_=true;lens_.view=View::Overview;action(Patrol);}
+        if(frame==125*fps){guidesVisible_=true;lens_.view=View::Overview;action(Patrol);menu_=false;}
         if(frame==137*fps){lens_.view=View::Top;}
         if(frame==147*fps){lens_.view=View::Follow;}
         if(frame==155*fps){guidesVisible_=false;lens_.view=View::Free;menu_=true;}
@@ -808,8 +814,8 @@ public:
         if(seconds>=155&&seconds<185){
             freePos_.x=-18.f+8.f*std::sin((seconds-155)*.24f);
             freePos_.z=-18.f+8.f*std::cos((seconds-155)*.24f);
-            freeYaw_=std::atan2(-freePos_.x,18.f-freePos_.z);
-            freePitch_=-.22f+.06f*std::sin((seconds-155)*.4f);
+            freeYaw_=std::atan2(-freePos_.x,-freePos_.z);
+            freePitch_=-.28f+.06f*std::sin((seconds-155)*.4f);
         }
         if(frame==175*fps){menu_=false;lens_.view=View::Follow;}
         if(frame==185*fps){
