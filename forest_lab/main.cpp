@@ -31,7 +31,7 @@ constexpr const wchar_t* viewNames[]={L"人物越肩 · 追踪兔子",L"正交�
 struct Options {
     int width=1200,height=750,depth=3;
     float seconds=0, arm=0;
-    bool obj=false,path=false,menu=false,hud=true,light=true,texture=true,showcase=false;
+    bool obj=false,path=false,menu=false,hud=true,light=true,texture=true,showcase=false,showcaseLong=false;
     Mode mode=Mode::Patrol;
     View view=View::Rabbit;
     std::optional<float> orbitDegrees;
@@ -57,7 +57,8 @@ void help() {
              <<"  --rabbit-seed N     choose the rabbit behaviour seed (default 2026)\n"
              <<"  --free-pose X Y Z TX TY TZ   free camera position and look target\n"
              <<"  --farm-run          replay the farmhouse gate pursuit\n"
-             <<"  --showcase          27 seconds of 24 fps PPM frames on stdout\n";
+             <<"  --showcase          27 seconds of 24 fps PPM frames on stdout\n"
+             <<"  --showcase-long     5 minutes of 30 fps PPM frames on stdout\n";
 }
 Options args(int argc,char** argv) {
     Options o;
@@ -112,6 +113,7 @@ Options args(int argc,char** argv) {
         else if(key=="--stats")o.stats=true;
         else if(key=="--farm-run")o.farmRun=true;
         else if(key=="--showcase")o.showcase=true;
+        else if(key=="--showcase-long")o.showcaseLong=true;
         else if(key=="--arm")o.arm=0.95f;
         else if(key=="--no-hud")o.hud=false;
         else if(key=="--no-light")o.light=false;
@@ -121,8 +123,8 @@ Options args(int argc,char** argv) {
     if(o.width<320||o.height<240||o.width>3600||o.height>2200||o.depth<1||o.depth>4||o.seconds<0||o.seconds>180) {
         throw std::runtime_error("Size must be 320x240..3600x2200, depth 1..4, and seconds 0..180.");
     }
-    if(o.benchmark&&(o.showcase||!o.capture.empty()))throw std::runtime_error("Benchmark cannot be combined with capture or showcase.");
-    if(o.showcase&&!o.capture.empty())throw std::runtime_error("Choose either --showcase or --capture.");
+    if(o.benchmark&&(o.showcase||o.showcaseLong||!o.capture.empty()))throw std::runtime_error("Benchmark cannot be combined with capture or showcase.");
+    if((o.showcase||o.showcaseLong)&&!o.capture.empty())throw std::runtime_error("Choose either --showcase or --capture.");
     if(o.opaqueReference&&o.capture.empty())throw std::runtime_error("--opaque-reference requires --capture.");
     return o;
 }
@@ -149,7 +151,7 @@ struct Window {
         glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
         glfwWindowHint(GLFW_SAMPLES,4);
         glfwWindowHint(GLFW_STENCIL_BITS,8);
-        const bool interactive=o.capture.empty()&&!o.showcase&&!o.benchmark;
+        const bool interactive=o.capture.empty()&&!o.showcase&&!o.showcaseLong&&!o.benchmark;
         glfwWindowHint(GLFW_VISIBLE,interactive?GLFW_TRUE:GLFW_FALSE);
         handle=glfwCreateWindow(o.width,o.height,u8"森林巡检 · 计算机图形学实验",nullptr,nullptr);
         if(!handle) throw std::runtime_error("Could not create an OpenGL 3.3 Core window.");
@@ -748,6 +750,39 @@ public:
         if(lens_.view==View::Rabbit&&frame>=21*fps&&frame<25*fps)lens_.heading+=0.014f;
         tick(1.f/fps,false);
     }
+    void showcaseLongFrame(int frame) {
+        constexpr int fps=30;
+        constexpr int sec=[](){return 300;}();
+        if(frame==0){
+            action(Reset);
+            path_=true;
+            patrolRouteVisible_=true;
+            lens_.view=View::Follow;
+        }
+        if(frame==15*fps){action(Manual);lens_.view=View::Front;menu_=true;}
+        if(frame==28*fps){lens_.view=View::Side;menu_=false;}
+        if(frame==40*fps){lens_.view=View::Top;}
+        if(frame==50*fps){action(Skin);action(Wave);}
+        if(frame==70*fps){action(Reset);lens_.view=View::Rabbit;depth_=1;rebuildForest();}
+        if(frame==85*fps){depth_=4;rebuildForest();}
+        if(frame==100*fps){action(Light);action(Texture);}
+        if(frame==112*fps){action(TimeSwitch);}
+        if(frame==140*fps){action(TimeSwitch);}
+        if(frame==125*fps){guidesVisible_=true;lens_.view=View::Overview;}
+        if(frame==155*fps){guidesVisible_=false;lens_.view=View::Follow;action(Patrol);}
+        if(frame==185*fps){
+            action(FarmRun);
+            path_=true;
+            patrolRouteVisible_=true;
+            lens_.view=View::Follow;
+        }
+        if(frame==230*fps){lens_.view=View::Rabbit;}
+        if(frame==260*fps){lens_.view=View::Overview;}
+        if(frame==280*fps){action(TimeSwitch);}
+        if(frame==290*fps){lens_.view=View::Overview;}
+        tick(1.f/fps,false);
+        (void)sec;
+    }
     void log()const {
         const auto& a=motion_.robot;
         const char* const states[]={"wander","alert","flee","recover","caught"};
@@ -791,6 +826,16 @@ int main(int argc,char** argv) {
             }
             std::sort(ms.begin(),ms.end());
             std::cerr<<"180 frames, "<<w<<"x"<<h<<", median "<<ms[89]<<" ms, p95 "<<ms[170]<<" ms (vsync off, GPU finished)\n";
+            app.log();
+        } else if(o.showcaseLong) {
+#ifdef _WIN32
+            _setmode(_fileno(stdout),_O_BINARY);
+#endif
+            int w,h;glfwGetFramebufferSize(window.handle,&w,&h);
+            if(w<=0||h<=0)throw std::runtime_error("Framebuffer is unavailable.");
+            for(int i=0;i<300*30;++i){app.showcaseLongFrame(i);app.draw(w,h);writePpm(std::cout,w,h);}
+            std::cout.flush();
+            if(!std::cout)throw std::runtime_error("Showcase output stream closed.");
             app.log();
         } else if(o.showcase) {
 #ifdef _WIN32
