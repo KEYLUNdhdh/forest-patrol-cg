@@ -44,7 +44,7 @@ void Motion::update(float dt,Vec3 input){
 }
 Vec3 Motion::advanceRabbit(RabbitController& controller,Vec3 at,Vec3 player,float dt)const{
     if((farmRun_&&!guideReleased_)||controller.state==RabbitState::Caught)return at;
-    Vec3 v=controller.step(dt,at,player,solid_,farmRun_,world_.roads.node(Place::Meadow).p,speedFactor(Mover::Rabbit));
+    Vec3 v=controller.step(dt,at,player,solid_,farmRun_,world_.roads.node(Place::Meadow).p,speedFactor(Mover::Rabbit),mode==Mode::Chase);
     return solid_.moveAndSlide(at,v*dt,.24f);
 }
 bool Motion::withinCapture(Vec3 player,Vec3 target)const{

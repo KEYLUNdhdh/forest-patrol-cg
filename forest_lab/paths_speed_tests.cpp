@@ -34,6 +34,32 @@ void changeSpeed(const WorldMap& map,const CollisionWorld& solids,Mode mode){
     check(m.speedFactor(Mover::Robot)==2&&m.speedFactor(Mover::Rabbit)==.25f,"speed limit");
     m.reset();check(m.speedFactor(Mover::Robot)==1&&m.speedFactor(Mover::Rabbit)==1,"reset defaults");
 }
+void chaseEscapePace(){
+    WorldMap map;map.instances.clear();map.robotSpawn=point(-4,0);map.rabbitSpawn={};
+    CollisionWorld solid(map);
+    auto measure=[&](Mode mode,int rabbitSteps){
+        Motion m(map,solid,41);m.setMode(mode);m.adjustSpeed(Mover::Robot,-3);
+        m.adjustSpeed(Mover::Rabbit,rabbitSteps);
+        m.bunny.state=RabbitState::Flee;m.bunny.speed=2.75f;m.bunny.heading=pi*.5f;
+        for(int i=0;i<60;++i){m.update(dt,{});check(m.bunny.state==RabbitState::Flee,"escape fixture stopped fleeing");}
+        check(m.speedFactor(Mover::Rabbit)==1+.25f*rabbitSteps,"automatic chase changed rabbit speed setting");
+        return m.bunny.speed;
+    };
+    const float normal=measure(Mode::Manual,0),chase=measure(Mode::Chase,0);
+    check(chase>normal*1.15f&&chase<normal*1.3f,"rabbit did not get a modest automatic chase boost");
+    check(chase<4.1f,"default rabbit escape pace cannot be caught in open ground");
+    check(std::abs(measure(Mode::Chase,-2)*2-chase)<.001f,"chase boost ignored independent rabbit multiplier");
+
+    Motion m(map,solid,41);m.setMode(Mode::Chase);m.adjustSpeed(Mover::Robot,-3);
+    m.bunny.state=RabbitState::Flee;m.bunny.speed=normal;m.bunny.heading=pi*.5f;
+    m.update(dt,{});
+    check(m.bunny.speed>normal&&m.bunny.speed-normal<=5*dt+.0001f,"escape boost skipped smooth acceleration");
+    for(int i=0;i<59;++i)m.update(dt,{});
+    check(std::abs(m.bunny.speed-chase)<.001f,"escape boost did not settle");
+    m.setMode(Mode::Manual);
+    for(int i=0;i<30;++i)m.update(dt,{});
+    check(m.bunny.state==RabbitState::Flee&&std::abs(m.bunny.speed-normal)<.001f,"escape boost persisted after leaving chase");
+}
 void checkTrail(const WorldMap& map,const CollisionWorld& solid){
     Motion m(map,solid);
     check(m.rabbitTrail().points().size()==1,"missing spawn");
@@ -62,6 +88,6 @@ void checkTrail(const WorldMap& map,const CollisionWorld& solid){
 int main(){try{
     WorldMap map;map.instances.clear();CollisionWorld solids(map);
     for(auto mode:{Mode::Manual,Mode::Patrol,Mode::Chase})changeSpeed(map,solids,mode);
-    checkTrail(map,solids);
-    std::cout<<"PASS: two routes and independent live speeds\n";
+    chaseEscapePace();checkTrail(map,solids);
+    std::cout<<"PASS: two routes, independent live speeds and smooth pursuit escape boost\n";
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

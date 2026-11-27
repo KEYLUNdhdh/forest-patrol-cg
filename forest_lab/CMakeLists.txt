@@ -62,7 +62,7 @@ endif()
 install(TARGETS forest_lab RUNTIME DESTINATION . COMPONENT Countryside)
 install(FILES assets/robot.obj assets/robot.mtl assets/batman.obj assets/batman.mtl
     assets/batman-source.txt DESTINATION assets COMPONENT Countryside)
-install(FILES README.md Farm-Patrol.cmd Batman-Patrol.cmd DESTINATION . COMPONENT Countryside)
+install(FILES README.md Farm-Patrol.cmd Batman-Patrol.cmd Batman-Chase.cmd DESTINATION . COMPONENT Countryside)
 install(FILES docs/countryside-v1.jpg docs/dual-paths.jpg docs/chase-navigation.jpg docs/batman.jpg
     DESTINATION docs COMPONENT Countryside)
 if(MSVC)

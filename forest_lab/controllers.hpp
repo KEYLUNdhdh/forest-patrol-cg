@@ -14,7 +14,7 @@ struct RabbitController {
     float orbitTravel=0,orbitClock=0;
     bool positionReady=false;
     void reset(unsigned seed);
-    Vec3 step(float dt,Vec3 at,Vec3 robot,const CollisionWorld&,bool guided,Vec3 guide,float speedFactor=1.f);
+    Vec3 step(float dt,Vec3 at,Vec3 robot,const CollisionWorld&,bool guided,Vec3 guide,float speedFactor=1.f,bool pursued=false);
 };
 struct RouteFollower {
     PathResult route;

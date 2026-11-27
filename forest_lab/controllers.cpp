@@ -16,7 +16,7 @@ void RabbitController::reset(unsigned seed){
     intent=(unit()-.5f)*1.6f;
     noiseTime=.25f+.55f*unit();
 }
-Vec3 RabbitController::step(float dt,Vec3 at,Vec3 robot,const CollisionWorld& solid,bool guided,Vec3 guide,float speedFactor){
+Vec3 RabbitController::step(float dt,Vec3 at,Vec3 robot,const CollisionWorld& solid,bool guided,Vec3 guide,float speedFactor,bool pursued){
     auto set=[&](RabbitState s){if(state!=s){state=s;stateTime=0;}};
     stateTime+=dt;float d=gap(at,robot);
     switch(state){
@@ -45,7 +45,10 @@ Vec3 RabbitController::step(float dt,Vec3 at,Vec3 robot,const CollisionWorld& so
     Vec3 desired=dir(heading+omega*dt);
     // Small angular change per simulation step, not a fresh heading every frame.
     desired+=normalize(meadow)*(dt*std::clamp((length(meadow)-9)*.028f,0.f,1.7f));
-    float pace=state==RabbitState::Alert?0.f:state==RabbitState::Flee?2.75f:1.12f;
+    // Automatic pursuit gives the rabbit a longer escape, while remaining
+    // below the robot's 4.1 pace at equal user speed settings.
+    const float fleePace=pursued?3.45f:2.75f;
+    float pace=state==RabbitState::Alert?0.f:state==RabbitState::Flee?fleePace:1.12f;
     if(state==RabbitState::Flee){
         // Escape must dominate the old heading. Blending a large amount of
         // tangential inertia made the rabbit orbit a nearby robot instead of
