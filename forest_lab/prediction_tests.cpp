@@ -15,7 +15,8 @@ void matchesWhenInputsMatch(bool moving){
     check(gap(forecast.points.front(),m.rabbit.position)==0,"forecast starts away from rabbit");
     float distance=0;
     for(int i=1;i<=RabbitPrediction::horizon;++i){
-        m.update(dt,i<=120?forward:Vec3{});
+        // Match the full four-second constant-velocity assumption in predictRabbit.
+        m.update(dt,forward);
         Vec3 p=forecast.points[i];
         check(length(p-m.rabbit.position)<.002f,"incorrect forecast for matching player motion");
         check(solids.canSweep(p,p,.24f)&&std::abs(p.y-WorldMap::heightAt(p.x,p.z))<.0001f,"forecast off ground or inside wall");
@@ -64,6 +65,10 @@ void blockedForecast(){
     CollisionWorld freeSpace(open),obstacles(wall);
     Motion a(open,freeSpace),b(wall,obstacles);
     a.reset(true);b.reset(true);a.setMode(Mode::Chase);b.setMode(Mode::Chase);
+    // Release the guided rabbit, then hold the player still in both worlds.
+    // A chasing player changes direction and can enter the guide's six-unit
+    // flee radius; that is a different input from this stationary forecast.
+    a.setMode(Mode::Manual);b.setMode(Mode::Manual);
     auto straight=a.predictRabbit(),detour=b.predictRabbit();bool wouldHit=false;
     for(int i=1;i<=RabbitPrediction::horizon;++i){
         wouldHit|=!obstacles.canSweep(straight.points[i-1],straight.points[i],.24f);
