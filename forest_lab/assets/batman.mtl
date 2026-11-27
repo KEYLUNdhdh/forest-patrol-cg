@@ -1,32 +1,29 @@
-newmtl suit
-Kd 0.280 0.320 0.380
+newmtl color_0_0_0
+Kd 0.0000000 0.0000000 0.0000000
 
-newmtl armor
-Kd 0.340 0.390 0.460
+newmtl color_39_38_37
+Kd 0.1529412 0.1490196 0.1450980
 
-newmtl cowl
-Kd 0.055 0.075 0.110
+newmtl color_52_50_48
+Kd 0.2039216 0.1960784 0.1882353
 
-newmtl boots
-Kd 0.075 0.095 0.130
+newmtl color_65_65_65
+Kd 0.2549020 0.2549020 0.2549020
 
-newmtl cape
-Kd 0.065 0.085 0.125
+newmtl color_75_72_69
+Kd 0.2941176 0.2823529 0.2705882
 
-newmtl cape_fold
-Kd 0.085 0.110 0.155
+newmtl color_101_98_93
+Kd 0.3960784 0.3843137 0.3647059
 
-newmtl gold
-Kd 0.880 0.600 0.160
+newmtl color_212_212_212
+Kd 0.8313725 0.8313725 0.8313725
 
-newmtl gold_light
-Kd 1.000 0.770 0.280
+newmtl color_217_183_157
+Kd 0.8509804 0.7176471 0.6156863
 
-newmtl skin
-Kd 0.780 0.530 0.360
+newmtl color_231_174_150
+Kd 0.9058824 0.6823529 0.5882353
 
-newmtl eyes
-Kd 0.930 0.970 1.000
-
-newmtl mouth
-Kd 0.230 0.130 0.100
+newmtl color_255_0_0
+Kd 1.0000000 0.0000000 0.0000000

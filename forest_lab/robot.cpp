@@ -66,17 +66,17 @@ std::size_t posIndex(const std::string& corner, std::size_t count) {
 
 struct LegPose { float hip, knee; };
 
-LegPose legPose(float phase, float strength, float pelvisDrop) {
+LegPose legPose(float phase, float strength, float pelvisDrop, float thigh, float shin) {
     // Horizontal foot motion alternates; only the forward swing half
     // of each leg's cycle adds a lift. Keep the ground foot level.
     const float step = strength * 0.224f * std::sin(phase);
     const float lift = strength * 0.112f * std::max(0.0f, std::cos(phase));
-    const float down = thighLength + shinLength - pelvisDrop - lift;
-    const float cosine = (down * down + step * step - thighLength * thighLength -
-                          shinLength * shinLength) / (2.0f * thighLength * shinLength);
+    const float down = thigh + shin - pelvisDrop - lift;
+    const float cosine = (down * down + step * step - thigh * thigh -
+                          shin * shin) / (2.0f * thigh * shin);
     const float knee = std::acos(std::clamp(cosine, -1.0f, 1.0f));
     const float hip = std::atan2(-step, down) -
-                      std::atan2(shinLength * std::sin(knee), thighLength + shinLength * std::cos(knee));
+                      std::atan2(shin * std::sin(knee), thigh + shin * std::cos(knee));
     return {hip, knee};
 }
 } // namespace
@@ -87,7 +87,7 @@ bool Robot::load(const std::filesystem::path& file, std::string& error) {
         {"thigh_l", ThighL}, {"thigh_r", ThighR}, {"shin_l", ShinL}, {"shin_r", ShinR},
         {"foot_l", FootL}, {"foot_r", FootR}, {"cape", Cape}};
     std::unordered_map<std::string, Color> palette;
-    const std::array<Vec3, PartCount> pivots{{
+    std::array<Vec3, PartCount> pivots{{
         {}, neckPivot, shoulderPivot(-1), shoulderPivot(1), hipPivot(-1), hipPivot(1),
         {-0.143f, hipY-thighLength, 0}, {0.143f, hipY-thighLength, 0},
         {-0.143f, hipY-thighLength-shinLength, 0}, {0.143f, hipY-thighLength-shinLength, 0}, capePivot}};
@@ -97,14 +97,87 @@ bool Robot::load(const std::filesystem::path& file, std::string& error) {
 
     std::vector<Vec3> positions;
     std::array<Mesh, PartCount> parsed;
+    std::array<std::vector<Influence>, PartCount> parsedInfluences;
+    std::vector<Influence> positionInfluences;
+    std::vector<bool> weightSeen;
+    bool skinned = false;
     int part = -1;
     Color color = shell;
     std::string line;
     unsigned lineNumber = 0;
     std::size_t triangleCount = 0;
     try {
+        auto rigFile = file;
+        rigFile.replace_extension(".rig");
+        if (std::filesystem::exists(rigFile)) {
+            std::ifstream rig(rigFile);
+            if (!rig) throw std::runtime_error("cannot open model rig");
+            std::array<bool, PartCount> pivotSeen{};
+            bool versionSeen = false;
+            for (std::string record; std::getline(rig, record);) {
+                if (const auto comment = record.find('#'); comment != std::string::npos) record.resize(comment);
+                std::istringstream fields(record);
+                std::string key, name;
+                if (!(fields >> key)) continue;
+                if (key == "version") {
+                    int version = 0;
+                    if (versionSeen || !(fields >> version) || version != 1)
+                        throw std::runtime_error("unsupported or duplicate rig version");
+                    versionSeen = true;
+                } else if (key == "pivot") {
+                    Vec3 pivot;
+                    if (!(fields >> name >> pivot.x >> pivot.y >> pivot.z) || !finite(pivot) ||
+                        std::max({std::abs(pivot.x), std::abs(pivot.y), std::abs(pivot.z)}) > 3)
+                        throw std::runtime_error("invalid rig pivot");
+                    const auto group = groups.find(name);
+                    if (group == groups.end() || pivotSeen[group->second])
+                        throw std::runtime_error("unknown or duplicate rig pivot");
+                    pivots[group->second] = pivot;
+                    pivotSeen[group->second] = true;
+                } else if (key == "weight") {
+                    std::size_t index = 0, count = 0;
+                    float sum = 0, weight = 0;
+                    Influence influence;
+                    if (!(fields >> index) || index == 0 || index > maxTriangles * 3)
+                        throw std::runtime_error("rig weight vertex out of range");
+                    if (index > positionInfluences.size()) {
+                        positionInfluences.resize(index);
+                        weightSeen.resize(index);
+                    }
+                    if (weightSeen[index-1]) throw std::runtime_error("duplicate rig weight vertex");
+                    while (fields >> name) {
+                        const auto group = groups.find(name);
+                        if (count == 4 || group == groups.end() || !(fields >> weight) ||
+                            !std::isfinite(weight) || weight <= 0 || weight > 1)
+                            throw std::runtime_error("invalid rig weight");
+                        for (std::size_t i=0; i<count; ++i)
+                            if (influence.joints[i] == group->second) throw std::runtime_error("duplicate rig weight joint");
+                        influence.joints[count] = group->second;
+                        influence.weights[count++] = weight;
+                        sum += weight;
+                    }
+                    if (!count || std::abs(sum-1) > 0.0001f) throw std::runtime_error("rig weights must sum to one");
+                    positionInfluences[index-1] = influence;
+                    weightSeen[index-1] = true;
+                } else throw std::runtime_error("unknown rig record");
+                if (fields >> name) throw std::runtime_error("trailing rig data");
+            }
+            if (rig.bad() || !versionSeen ||
+                std::find(pivotSeen.begin(), pivotSeen.end(), false) != pivotSeen.end())
+                throw std::runtime_error("incomplete model rig");
+            for (int side=0; side<2; ++side) {
+                const Vec3 hip=pivots[ThighL+side], knee=pivots[ShinL+side], ankle=pivots[FootL+side];
+                if (hip.y-knee.y < .1f || knee.y-ankle.y < .1f ||
+                    std::abs(hip.x-knee.x)+std::abs(knee.x-ankle.x)+
+                    std::abs(hip.z-knee.z)+std::abs(knee.z-ankle.z) > .0001f)
+                    throw std::runtime_error("rig legs must have vertical rest axes");
+            }
+            skinned = true;
+        }
         while (std::getline(input, line)) {
             ++lineNumber;
+            if (line == "# forest-patrol: skinning-v1" && !skinned)
+                throw std::runtime_error("missing required .rig skinning metadata");
             if (const auto comment = line.find('#'); comment != std::string::npos) line.resize(comment);
             std::istringstream tokens(line);
             std::string key;
@@ -150,10 +223,20 @@ bool Robot::load(const std::filesystem::path& file, std::string& error) {
                     const Vec3 n = cross(b - a, c - a);
                     if (dot(n, n) <= 1.0e-14f) throw std::runtime_error("degenerate face");
                     parsed[part].tri(a, b, c, color);
+                    if (skinned) {
+                        for (auto index : {corners[0], corners[i], corners[i+1]}) {
+                            if (index >= weightSeen.size() || !weightSeen[index])
+                                throw std::runtime_error("missing rig weight for vertex");
+                            parsedInfluences[part].push_back(positionInfluences[index]);
+                        }
+                    }
                 }
             }
         }
         if (input.bad()) throw std::runtime_error("failed to read OBJ");
+        if (skinned && (positions.size() != positionInfluences.size() ||
+            std::find(weightSeen.begin(), weightSeen.end(), false) != weightSeen.end()))
+            throw std::runtime_error("rig weight count does not match OBJ");
         for (const auto& group : groups) {
             if (group.second != Cape && parsed[group.second].vertices.empty())
                 throw std::runtime_error("missing geometry for " + group.first);
@@ -163,6 +246,9 @@ bool Robot::load(const std::filesystem::path& file, std::string& error) {
         return false;
     }
     pieces_ = std::move(parsed);
+    pivots_ = pivots;
+    influences_ = std::move(parsedInfluences);
+    skinned_ = skinned;
     vertexCount_ = triangleCount * 3;
     loaded_ = true;
     error.clear();
@@ -179,20 +265,22 @@ void Robot::draw(Mesh& out, const Mat4& root, bool imported,
     const float stride = std::sin(gaitPhase) * strength;
     const float pelvisDrop = strength * (0.033f - 0.014f * std::cos(2.0f * gaitPhase));
     const Mat4 body = root * translation({0, -pelvisDrop, 0});
-    const Mat4 head = body * translation(neckPivot) * rotationY(-0.07f * stride);
+    const Mat4 head = body * translation(useModel ? pivots_[Head] : neckPivot) * rotationY(-0.07f * stride);
+    std::array<Mat4, PartCount> frames;
     const auto box = [&](const Mat4& frame, Vec3 center, Vec3 size, Color color) {
         Mesh part;
         addBox(part, center, size, color);
         appendMesh(out, part, frame);
     };
     const auto model = [&](Part part, const Mat4& frame) {
-        appendMesh(out, pieces_[part], frame);
+        if (skinned_) frames[part] = frame;
+        else appendMesh(out, pieces_[part], frame);
     };
 
     if (useModel) {
         model(Body, body);
         model(Head, head);
-        model(Cape, body * translation(capePivot) *
+        model(Cape, body * translation(pivots_[Cape]) *
                     rotationX(0.035f + strength * (0.09f + 0.035f * std::sin(2 * gaitPhase))) *
                     rotationZ(0.025f * stride));
     } else {
@@ -216,12 +304,16 @@ void Robot::draw(Mesh& out, const Mat4& root, bool imported,
     for (int side = 0; side < 2; ++side) {
         const float sign = side == 0 ? -1.0f : 1.0f;
         const float armPitch = -sign * 0.37f * stride - (side == 1 ? armLift : 0.0f);
-        const Mat4 arm = body * translation(shoulderPivot(sign)) *
-                         rotationX(armPitch) * rotationZ(sign * 0.10f);
-        const LegPose p = legPose(gaitPhase + (side == 0 ? 0.0f : pi), strength, pelvisDrop);
-        const Mat4 thigh = body * translation(hipPivot(sign)) * rotationX(p.hip);
-        const Mat4 shin = thigh * translation({0, -thighLength, 0}) * rotationX(p.knee);
-        const Mat4 foot = shin * translation({0, -shinLength, 0}) * rotationX(-p.knee - p.hip);
+        const Vec3 shoulder = useModel ? pivots_[ArmL+side] : shoulderPivot(sign);
+        const Vec3 hip = useModel ? pivots_[ThighL+side] : hipPivot(sign);
+        const float thighSize = useModel ? hip.y-pivots_[ShinL+side].y : thighLength;
+        const float shinSize = useModel ? pivots_[ShinL+side].y-pivots_[FootL+side].y : shinLength;
+        const Mat4 arm = body * translation(shoulder) *
+                         rotationX(armPitch) * rotationZ(useModel && skinned_ ? 0.f : sign * 0.10f);
+        const LegPose p = legPose(gaitPhase + (side == 0 ? 0.0f : pi), strength, pelvisDrop, thighSize, shinSize);
+        const Mat4 thigh = body * translation(hip) * rotationX(p.hip);
+        const Mat4 shin = thigh * translation({0, -thighSize, 0}) * rotationX(p.knee);
+        const Mat4 foot = shin * translation({0, -shinSize, 0}) * rotationX(-p.knee - p.hip);
         if (useModel) {
             model(side == 0 ? ArmL : ArmR, arm);
             model(side == 0 ? ThighL : ThighR, thigh);
@@ -239,6 +331,37 @@ void Robot::draw(Mesh& out, const Mat4& root, bool imported,
             box(shin, {0, -0.33f, -0.010f}, {0.102f, 0.11f, 0.14f}, joint);
             box(foot, {0, -0.064f, 0.065f}, {0.213f, 0.125f, 0.33f}, dark);
             box(foot, {0, -0.119f, 0.065f}, {0.216f, 0.042f, 0.33f}, joint);
+        }
+    }
+    if (useModel && skinned_) {
+        std::array<Mat4, PartCount> normalFrames;
+        for (int part=0; part<PartCount; ++part) {
+            const auto& m = frames[part];
+            const Vec3 x{m.m[0],m.m[1],m.m[2]}, y{m.m[4],m.m[5],m.m[6]}, z{m.m[8],m.m[9],m.m[10]};
+            Vec3 cx=cross(y,z), cy=cross(z,x), cz=cross(x,y);
+            if (dot(x,cx)<0) { cx=-cx; cy=-cy; cz=-cz; }
+            auto& n=normalFrames[part];
+            n=identity();
+            n.m[0]=cx.x; n.m[1]=cx.y; n.m[2]=cx.z;
+            n.m[4]=cy.x; n.m[5]=cy.y; n.m[6]=cy.z;
+            n.m[8]=cz.x; n.m[9]=cz.y; n.m[10]=cz.z;
+        }
+        for (int part=0; part<PartCount; ++part) {
+            for (std::size_t i=0; i<pieces_[part].vertices.size(); ++i) {
+                Vertex vertex=pieces_[part].vertices[i];
+                const Vec3 rest=vertex.pos+pivots_[part], normal=vertex.normal;
+                vertex.pos={}; vertex.normal={};
+                const auto& influence=influences_[part][i];
+                for (int j=0; j<4; ++j) {
+                    const float weight=influence.weights[j];
+                    if (weight==0) continue;
+                    const auto bone=influence.joints[j];
+                    vertex.pos += transformPoint(frames[bone], rest-pivots_[bone])*weight;
+                    vertex.normal += transformVector(normalFrames[bone], normal)*weight;
+                }
+                vertex.normal=normalize(vertex.normal);
+                out.vertices.push_back(vertex);
+            }
         }
     }
 }

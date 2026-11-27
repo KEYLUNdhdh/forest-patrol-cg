@@ -19,6 +19,7 @@ add_custom_target(forest_assets
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/robot.mtl"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/batman.obj"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/batman.mtl"
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/batman.rig"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/batman-source.txt"
         "$<TARGET_FILE_DIR:forest_lab>/assets"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -32,6 +33,7 @@ add_custom_target(forest_assets
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/dual-paths.jpg"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/chase-navigation.jpg"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/batman.jpg"
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs/batman-performance.json"
         "$<TARGET_FILE_DIR:forest_lab>/docs"
     VERBATIM)
 add_dependencies(forest_lab forest_assets)
@@ -80,10 +82,10 @@ endif()
 
 # Portable Windows classroom bundle, independent of the caller's working directory.
 install(TARGETS forest_lab RUNTIME DESTINATION . COMPONENT Countryside)
-install(FILES assets/robot.obj assets/robot.mtl assets/batman.obj assets/batman.mtl
+install(FILES assets/robot.obj assets/robot.mtl assets/batman.obj assets/batman.mtl assets/batman.rig
     assets/batman-source.txt DESTINATION assets COMPONENT Countryside)
 install(FILES README.md Farm-Patrol.cmd Batman-Patrol.cmd Batman-Chase.cmd DESTINATION . COMPONENT Countryside)
-install(FILES docs/countryside-v1.jpg docs/dual-paths.jpg docs/chase-navigation.jpg docs/batman.jpg
+install(FILES docs/countryside-v1.jpg docs/dual-paths.jpg docs/chase-navigation.jpg docs/batman.jpg docs/batman-performance.json
     DESTINATION docs COMPONENT Countryside)
 if(MSVC)
     set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)

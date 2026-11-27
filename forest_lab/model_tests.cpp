@@ -28,7 +28,8 @@ void checkPose(const Robot& robot, float phase, float strength, float arm) {
 }
 struct TempObj {
     fs::path path = fs::current_path()/"forest_model_invalid.obj";
-    ~TempObj() { std::error_code ignored; fs::remove(path, ignored); }
+    fs::path rig = fs::current_path()/"forest_model_invalid.rig";
+    ~TempObj() { std::error_code ignored; fs::remove(path, ignored); fs::remove(rig, ignored); }
     void write(const std::string& content) const { std::ofstream(path) << content; }
 };
 void verify(const fs::path& assets) {
@@ -37,8 +38,9 @@ void verify(const fs::path& assets) {
     if (!original.load(assets/"robot.obj", error)) throw std::runtime_error(error);
     if (!batman.load(assets/"batman.obj", error)) throw std::runtime_error(error);
     require(original.triangleCount() == 2872, "original robot changed unexpectedly");
-    require(batman.triangleCount() >= 1500 && batman.triangleCount() <= 3000,
+    require(batman.triangleCount() >= 5000 && batman.triangleCount() <= Robot::maxTriangles,
             "Batman exceeded its asset budget or lost a large part");
+    require(batman.skinned() && !original.skinned(), "imported rig or original rigid model changed");
     for (const auto* model : {&original, &batman}) {
         checkPose(*model, 0, 0, 0);
         for (int i=0; i<32; ++i) {
@@ -76,19 +78,41 @@ void verify(const fs::path& assets) {
     malformed.write("v 0 0 0\nv 1 0 0\nv 0 1 0\ng body\nf 1 2 99\n");
     require(!batman.load(malformed.path, error) && error.find("out of range")!=std::string::npos,
             "invalid vertex index was accepted");
+    malformed.write("# forest-patrol: skinning-v1\n");
+    require(!batman.load(malformed.path, error) && error.find("required .rig")!=std::string::npos,
+            "skinned asset silently fell back after losing its rig");
     std::string large = "v 0 0 0\nv 1 0 0\nv 0 1 0\ng body\n";
     for (std::size_t i=0; i<=Robot::maxTriangles; ++i) large+="f 1 2 3\n";
     malformed.write(large);
     require(!batman.load(malformed.path, error) && error.find("budget")!=std::string::npos,
             "high-poly model was accepted");
+    for (const auto& bad : {
+             std::string("version 2\n"),
+             std::string("version 1\nweight 1 body -1\n"),
+             std::string("version 1\nweight 1 body .5\n"),
+             std::string("version 1\nweight 1 body .5 body .5\n"),
+             std::string("version 1\nweight 18001 body 1\n"),
+             std::string("version 1\nweight 1 unknown 1\n"),
+             std::string("version 1\npivot head 0 1 0\npivot head 0 1 0\n"),
+             std::string("version 1\n")}) {
+        std::ofstream(malformed.rig) << bad;
+        require(!batman.load(malformed.path, error) && error.find("rig")!=std::string::npos,
+                "malformed skinning metadata was accepted");
+    }
     Mesh afterFailedReload;
     batman.draw(afterFailedReload, identity(), true, 0, 0, 0);
     require(afterFailedReload.vertices.size()==still.vertices.size(), "failed reload destroyed active model");
     for (std::size_t i=0; i<still.vertices.size(); ++i)
         require(length(still.vertices[i].pos-afterFailedReload.vertices[i].pos)<1e-6f,
                 "failed reload changed active geometry");
+    require(batman.skinned(), "failed reload discarded the rig");
+    Mesh walkingAfterFailure;
+    batman.draw(walkingAfterFailure, identity(), true, pi*.3f, 1, 0);
+    for (std::size_t i=0; i<walking.vertices.size(); ++i)
+        require(length(walking.vertices[i].pos-walkingAfterFailure.vertices[i].pos)<1e-6f,
+                "failed reload changed joint animation");
     std::cout << "Robot " << original.triangleCount() << "; Batman " << batman.triangleCount()
-              << " triangles. Three-model selection, 130 poses, animation and import guards passed.\n";
+              << " triangles. Three-model selection, 130 poses, blended joints and import guards passed.\n";
 }
 }
 int main(int argc, char** argv) {

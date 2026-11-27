@@ -1,0 +1,3057 @@
+version 1
+# Rest pivots and up to four normalized weights per OBJ position.
+pivot body 0.0000000 0.0000000 0.0000000
+pivot head -0.0000000 1.5703156 -0.0621015
+pivot arm_l -0.1661435 1.5175054 -0.0624303
+pivot arm_r 0.1661435 1.5175054 -0.0617728
+pivot thigh_l -0.0972440 0.9832081 -0.0049245
+pivot thigh_r 0.0972440 0.9832081 -0.0072584
+pivot shin_l -0.0972440 0.5332215 -0.0049245
+pivot shin_r 0.0972440 0.5332056 -0.0072584
+pivot foot_l -0.0972440 0.1312123 -0.0049245
+pivot foot_r 0.0972440 0.1307387 -0.0072584
+pivot cape -0.0018783 1.5562491 -0.1784741
+weight 1 body 1.0000000
+weight 2 body 1.0000000
+weight 3 body 1.0000000
+weight 4 body 1.0000000
+weight 5 body 1.0000000
+weight 6 thigh_r 0.9925264 body 0.0074736
+weight 7 thigh_r 0.9922959 body 0.0077041
+weight 8 thigh_r 1.0000000
+weight 9 thigh_r 1.0000000
+weight 10 thigh_r 0.9733505 body 0.0266495
+weight 11 thigh_r 0.9234186 body 0.0765814
+weight 12 thigh_r 0.9385075 body 0.0614925
+weight 13 thigh_r 0.9934999 body 0.0065001
+weight 14 thigh_r 0.9428054 body 0.0571946
+weight 15 thigh_r 0.9466644 body 0.0533356
+weight 16 thigh_r 0.9947777 body 0.0052223
+weight 17 thigh_r 0.9952746 body 0.0047254
+weight 18 thigh_r 0.9763585 body 0.0236415
+weight 19 thigh_r 1.0000000
+weight 20 thigh_r 1.0000000
+weight 21 thigh_r 0.9931837 body 0.0068163
+weight 22 thigh_r 1.0000000
+weight 23 thigh_r 1.0000000
+weight 24 thigh_r 1.0000000
+weight 25 thigh_r 0.9329484 body 0.0670516
+weight 26 thigh_r 0.9320376 body 0.0679624
+weight 27 foot_r 0.9035525 shin_r 0.0964475
+weight 28 foot_r 0.8370007 shin_r 0.1629993
+weight 29 foot_r 0.8004676 shin_r 0.1995324
+weight 30 foot_r 0.7974662 shin_r 0.2025338
+weight 31 shin_r 0.5824715 foot_r 0.4175285
+weight 32 foot_r 0.5542403 shin_r 0.4457597
+weight 33 foot_r 0.7534691 shin_r 0.2465309
+weight 34 foot_r 0.7749917 shin_r 0.2250083
+weight 35 shin_r 0.5862975 foot_r 0.4137025
+weight 36 shin_r 0.6115269 foot_r 0.3884731
+weight 37 foot_r 0.6758421 shin_r 0.3241579
+weight 38 shin_r 0.9631681 foot_r 0.0364968 thigh_r 0.0003351
+weight 39 shin_r 0.8317785 foot_r 0.1681814 thigh_r 0.0000401
+weight 40 shin_r 0.8555198 foot_r 0.1444478 thigh_r 0.0000324
+weight 41 shin_r 0.9653572 foot_r 0.0344246 thigh_r 0.0002181
+weight 42 shin_r 0.8548241 foot_r 0.1451606 thigh_r 0.0000153
+weight 43 shin_r 0.9789342 foot_r 0.0210201 thigh_r 0.0000457
+weight 44 shin_r 0.9576400 foot_r 0.0422769 thigh_r 0.0000831
+weight 45 shin_r 0.9690425 foot_r 0.0306488 thigh_r 0.0003087
+weight 46 shin_r 0.9746616 foot_r 0.0252383 thigh_r 0.0001001
+weight 47 shin_r 0.8772392 foot_r 0.1227608
+weight 48 shin_r 0.9885416 foot_r 0.0114126 thigh_r 0.0000458
+weight 49 shin_r 0.8539624 foot_r 0.1460376
+weight 50 shin_r 0.6040494 foot_r 0.3959506
+weight 51 foot_r 0.7189686 shin_r 0.2810314
+weight 52 foot_r 0.8152600 shin_r 0.1847400
+weight 53 shin_r 0.5220441 foot_r 0.4779559
+weight 54 foot_r 1.0000000
+weight 55 foot_r 1.0000000
+weight 56 foot_r 0.9913426 shin_r 0.0086574
+weight 57 foot_r 0.9700124 shin_r 0.0299876
+weight 58 foot_r 1.0000000
+weight 59 foot_r 1.0000000
+weight 60 foot_r 1.0000000
+weight 61 foot_r 1.0000000
+weight 62 foot_r 1.0000000
+weight 63 foot_r 0.9437096 shin_r 0.0562904
+weight 64 foot_r 0.9651340 shin_r 0.0348660
+weight 65 foot_r 0.8667818 shin_r 0.1332182
+weight 66 foot_r 0.8511732 shin_r 0.1488268
+weight 67 foot_r 0.9078452 shin_r 0.0921548
+weight 68 foot_r 0.8774760 shin_r 0.1225240
+weight 69 foot_r 0.8997221 shin_r 0.1002779
+weight 70 foot_r 0.9515066 shin_r 0.0484934
+weight 71 foot_r 0.9458445 shin_r 0.0541555
+weight 72 foot_r 0.9234399 shin_r 0.0765601
+weight 73 foot_r 0.8743362 shin_r 0.1256638
+weight 74 foot_r 0.8643164 shin_r 0.1356836
+weight 75 foot_r 0.8859134 shin_r 0.1140866
+weight 76 foot_r 0.5247185 shin_r 0.4752815
+weight 77 shin_r 0.9921356 foot_r 0.0077452 thigh_r 0.0001192
+weight 78 shin_r 0.9873561 foot_r 0.0123620 thigh_r 0.0002818
+weight 79 shin_r 0.9951092 foot_r 0.0047990 thigh_r 0.0000918
+weight 80 shin_r 0.9951972 foot_r 0.0046945 thigh_r 0.0001083
+weight 81 foot_r 0.9593857 shin_r 0.0406143
+weight 82 foot_r 1.0000000
+weight 83 foot_r 1.0000000
+weight 84 foot_r 1.0000000
+weight 85 foot_r 1.0000000
+weight 86 foot_r 1.0000000
+weight 87 foot_r 1.0000000
+weight 88 foot_r 1.0000000
+weight 89 foot_r 1.0000000
+weight 90 foot_r 1.0000000
+weight 91 foot_r 1.0000000
+weight 92 foot_r 1.0000000
+weight 93 foot_r 1.0000000
+weight 94 foot_r 1.0000000
+weight 95 foot_r 1.0000000
+weight 96 foot_r 1.0000000
+weight 97 foot_r 1.0000000
+weight 98 foot_r 1.0000000
+weight 99 foot_r 1.0000000
+weight 100 foot_r 1.0000000
+weight 101 foot_r 1.0000000
+weight 102 thigh_r 1.0000000
+weight 103 thigh_r 1.0000000
+weight 104 thigh_r 1.0000000
+weight 105 thigh_r 1.0000000
+weight 106 thigh_r 1.0000000
+weight 107 thigh_r 1.0000000
+weight 108 thigh_r 1.0000000
+weight 109 thigh_r 1.0000000
+weight 110 thigh_r 1.0000000
+weight 111 thigh_r 1.0000000
+weight 112 thigh_r 0.9716756 body 0.0283244
+weight 113 thigh_r 0.9080683 body 0.0919317
+weight 114 thigh_r 0.9779855 body 0.0220145
+weight 115 thigh_r 0.9019722 body 0.0980278
+weight 116 thigh_r 0.9944049 body 0.0055951
+weight 117 thigh_r 0.9425224 body 0.0565561 thigh_l 0.0009215
+weight 118 thigh_r 0.9326753 body 0.0673247
+weight 119 thigh_r 0.9767038 body 0.0232962
+weight 120 thigh_r 0.9283677 body 0.0716323
+weight 121 thigh_r 0.9795596 body 0.0204404
+weight 122 shin_r 0.9830757 foot_r 0.0160936 thigh_r 0.0008307
+weight 123 shin_r 0.9862991 foot_r 0.0131188 thigh_r 0.0005820
+weight 124 shin_r 0.9943542 foot_r 0.0054308 thigh_r 0.0002150
+weight 125 shin_r 0.9916050 foot_r 0.0079595 thigh_r 0.0004354
+weight 126 shin_r 0.9964021 foot_r 0.0034341 thigh_r 0.0001638
+weight 127 shin_r 0.9895142 foot_r 0.0102771 thigh_r 0.0002087
+weight 128 shin_r 0.9960768 foot_r 0.0037280 thigh_r 0.0001952
+weight 129 shin_r 0.9843068 foot_r 0.0150459 thigh_r 0.0006473
+weight 130 shin_r 0.9869494 foot_r 0.0117383 thigh_r 0.0013123
+weight 131 shin_r 0.9897850 foot_r 0.0093029 thigh_r 0.0009121
+weight 132 shin_r 0.9917058 foot_r 0.0079824 thigh_r 0.0003118
+weight 133 shin_r 0.9877111 foot_r 0.0113722 thigh_r 0.0009167
+weight 134 foot_r 0.9927187 shin_r 0.0072813
+weight 135 foot_r 1.0000000
+weight 136 body 0.9150749 thigh_r 0.0849251
+weight 137 body 0.5159067 thigh_r 0.4840933
+weight 138 body 0.9442439 thigh_r 0.0557561
+weight 139 thigh_r 0.5409622 body 0.4590378
+weight 140 body 0.7205108 thigh_r 0.2794892
+weight 141 body 0.9635240 thigh_r 0.0364760
+weight 142 body 0.7287047 thigh_r 0.2712953
+weight 143 body 1.0000000
+weight 144 body 0.9341753 thigh_r 0.0658247
+weight 145 body 0.6321405 thigh_r 0.3678595
+weight 146 thigh_r 0.7901068 body 0.2098932
+weight 147 thigh_r 0.8204134 body 0.1780207 thigh_l 0.0015659
+weight 148 thigh_r 0.7935445 body 0.2040681 thigh_l 0.0023874
+weight 149 thigh_r 0.8373505 body 0.1160313 thigh_l 0.0466182
+weight 150 thigh_r 0.6379126 body 0.3618739 thigh_l 0.0002136
+weight 151 thigh_r 0.7502359 body 0.2497641
+weight 152 thigh_r 0.7943253 body 0.2056747
+weight 153 thigh_r 0.8298577 body 0.1701423
+weight 154 thigh_r 0.7306589 body 0.2693411
+weight 155 thigh_r 0.8060836 body 0.1939164
+weight 156 shin_r 0.5814051 thigh_r 0.4185949
+weight 157 shin_r 0.6637861 thigh_r 0.3362139
+weight 158 thigh_r 0.8166542 shin_r 0.1833458
+weight 159 thigh_r 0.9401139 shin_r 0.0598861
+weight 160 shin_r 0.6616974 thigh_r 0.3383026
+weight 161 thigh_r 0.6549007 shin_r 0.3450993
+weight 162 shin_r 0.7661361 thigh_r 0.2338639
+weight 163 thigh_r 0.7416916 shin_r 0.2583084
+weight 164 thigh_r 0.7195105 shin_r 0.2804895
+weight 165 shin_r 0.6388498 thigh_r 0.3611502
+weight 166 shin_r 0.6827961 thigh_r 0.3172039
+weight 167 thigh_r 0.9737411 shin_r 0.0262589
+weight 168 thigh_r 0.9993752 shin_r 0.0006248
+weight 169 thigh_r 0.9975791 shin_r 0.0024209
+weight 170 thigh_r 0.9977867 shin_r 0.0022133
+weight 171 thigh_r 0.9997492 shin_r 0.0002508
+weight 172 thigh_r 0.9772353 shin_r 0.0227647
+weight 173 thigh_r 0.9424800 shin_r 0.0575200
+weight 174 thigh_r 0.9986750 shin_r 0.0013250
+weight 175 thigh_r 0.9914963 shin_r 0.0085037
+weight 176 thigh_r 0.9991963 shin_r 0.0008037
+weight 177 thigh_r 0.9517955 shin_r 0.0482045
+weight 178 thigh_r 0.9873763 shin_r 0.0126237
+weight 179 shin_r 0.9730468 thigh_r 0.0261593 foot_r 0.0007939
+weight 180 shin_r 0.9844474 thigh_r 0.0148526 foot_r 0.0007000
+weight 181 shin_r 0.9666886 thigh_r 0.0330586 foot_r 0.0002528
+weight 182 shin_r 0.9627297 thigh_r 0.0369206 foot_r 0.0003497
+weight 183 shin_r 0.9860259 thigh_r 0.0135800 foot_r 0.0003942
+weight 184 shin_r 0.9376594 thigh_r 0.0623406
+weight 185 shin_r 0.9200083 thigh_r 0.0799917
+weight 186 shin_r 0.9858250 thigh_r 0.0140105 foot_r 0.0001645
+weight 187 shin_r 0.9383803 thigh_r 0.0616197
+weight 188 shin_r 0.9863976 thigh_r 0.0134110 foot_r 0.0001913
+weight 189 shin_r 0.9884062 thigh_r 0.0109857 foot_r 0.0006081
+weight 190 shin_r 0.9532531 thigh_r 0.0467469
+weight 191 shin_r 0.9430038 thigh_r 0.0569962
+weight 192 shin_r 0.9185531 thigh_r 0.0814469
+weight 193 shin_r 0.9900428 foot_r 0.0069373 thigh_r 0.0030200
+weight 194 shin_r 0.9925564 foot_r 0.0052455 thigh_r 0.0021981
+weight 195 shin_r 0.9945579 foot_r 0.0044339 thigh_r 0.0010082
+weight 196 shin_r 0.9947263 foot_r 0.0046438 thigh_r 0.0006299
+weight 197 shin_r 0.9974209 foot_r 0.0020944 thigh_r 0.0004847
+weight 198 shin_r 0.9904504 foot_r 0.0075620 thigh_r 0.0019877
+weight 199 thigh_r 1.0000000
+weight 200 thigh_r 1.0000000
+weight 201 thigh_r 1.0000000
+weight 202 thigh_r 1.0000000
+weight 203 thigh_r 1.0000000
+weight 204 thigh_r 1.0000000
+weight 205 thigh_r 0.9977022 shin_r 0.0022978
+weight 206 thigh_r 1.0000000
+weight 207 thigh_r 1.0000000
+weight 208 thigh_r 1.0000000
+weight 209 thigh_r 1.0000000
+weight 210 thigh_r 1.0000000
+weight 211 thigh_r 1.0000000
+weight 212 thigh_r 1.0000000
+weight 213 thigh_r 1.0000000
+weight 214 thigh_r 1.0000000
+weight 215 thigh_r 0.9199084 body 0.0800916
+weight 216 thigh_r 0.9109951 body 0.0890049
+weight 217 thigh_r 0.9097795 body 0.0902205
+weight 218 thigh_r 1.0000000
+weight 219 foot_r 0.9146197 shin_r 0.0853803
+weight 220 foot_r 0.8958912 shin_r 0.1041088
+weight 221 foot_r 0.8793928 shin_r 0.1206072
+weight 222 foot_r 0.8895724 shin_r 0.1104276
+weight 223 foot_r 0.9596984 shin_r 0.0403016
+weight 224 foot_r 0.9481749 shin_r 0.0518251
+weight 225 foot_r 1.0000000
+weight 226 foot_r 1.0000000
+weight 227 foot_r 1.0000000
+weight 228 foot_r 1.0000000
+weight 229 foot_r 1.0000000
+weight 230 foot_r 1.0000000
+weight 231 shin_r 0.9689960 thigh_r 0.0299542 foot_r 0.0010498
+weight 232 shin_r 0.9821964 thigh_r 0.0156603 foot_r 0.0021433
+weight 233 shin_r 0.9845990 thigh_r 0.0137491 foot_r 0.0016519
+weight 234 shin_r 0.9963908 foot_r 0.0030751 thigh_r 0.0005341
+weight 235 shin_r 0.9964661 thigh_r 0.0022185 foot_r 0.0013154
+weight 236 shin_r 0.9944472 thigh_r 0.0036569 foot_r 0.0018959
+weight 237 shin_r 0.9977333 foot_r 0.0017940 thigh_r 0.0004727
+weight 238 shin_r 0.9970998 thigh_r 0.0021432 foot_r 0.0007570
+weight 239 shin_r 0.9876413 thigh_r 0.0088770 foot_r 0.0034817
+weight 240 shin_r 0.9902303 thigh_r 0.0061212 foot_r 0.0036486
+weight 241 shin_r 0.9958168 thigh_r 0.0021576 foot_r 0.0020256
+weight 242 shin_r 0.9971601 thigh_r 0.0019400 foot_r 0.0009000
+weight 243 shin_r 0.9917520 thigh_r 0.0070207 foot_r 0.0012273
+weight 244 foot_r 1.0000000
+weight 245 foot_r 1.0000000
+weight 246 thigh_r 0.9612915 shin_r 0.0387085
+weight 247 shin_r 0.5830753 thigh_r 0.4169247
+weight 248 thigh_r 0.9975784 shin_r 0.0024216
+weight 249 thigh_r 0.9972360 shin_r 0.0027640
+weight 250 thigh_r 0.9991962 shin_r 0.0008038
+weight 251 thigh_r 0.9945540 body 0.0054460
+weight 252 thigh_r 0.9991220 body 0.0008780
+weight 253 thigh_r 0.9008100 body 0.0991900
+weight 254 thigh_r 0.8873657 body 0.1126343
+weight 255 shin_r 0.9567226 thigh_r 0.0427837 foot_r 0.0004937
+weight 256 shin_r 0.6685905 thigh_r 0.3314095
+weight 257 shin_r 0.8798503 thigh_r 0.1201497
+weight 258 thigh_r 0.9794498 shin_r 0.0205502
+weight 259 shin_r 0.8788411 thigh_r 0.1211589
+weight 260 shin_r 0.9780985 thigh_r 0.0206480 foot_r 0.0012535
+weight 261 shin_r 0.9615754 thigh_r 0.0378033 foot_r 0.0006213
+weight 262 shin_r 0.9900482 thigh_r 0.0072857 foot_r 0.0026662
+weight 263 shin_r 0.9947724 thigh_r 0.0043679 foot_r 0.0008598
+weight 264 shin_r 0.9949492 thigh_r 0.0045853 foot_r 0.0004655
+weight 265 shin_r 0.9866521 thigh_r 0.0109668 foot_r 0.0023811
+weight 266 shin_r 0.9946589 thigh_r 0.0040599 foot_r 0.0012813
+weight 267 shin_r 0.9952716 thigh_r 0.0041630 foot_r 0.0005654
+weight 268 foot_r 0.8714969 shin_r 0.1285031
+weight 269 foot_r 0.8868345 shin_r 0.1131655
+weight 270 foot_r 0.8818339 shin_r 0.1181661
+weight 271 foot_r 0.9084748 shin_r 0.0915252
+weight 272 foot_r 0.9393017 shin_r 0.0606983
+weight 273 foot_r 0.9520217 shin_r 0.0479783
+weight 274 foot_r 0.9957806 shin_r 0.0042194
+weight 275 foot_r 1.0000000
+weight 276 foot_r 1.0000000
+weight 277 foot_r 1.0000000
+weight 278 foot_r 1.0000000
+weight 279 foot_r 1.0000000
+weight 280 foot_r 1.0000000
+weight 281 foot_r 1.0000000
+weight 282 shin_r 0.7587902 thigh_r 0.2412098
+weight 283 shin_r 0.7814062 thigh_r 0.2185938
+weight 284 thigh_r 0.6551310 shin_r 0.3448690
+weight 285 thigh_r 0.6909057 shin_r 0.3090943
+weight 286 thigh_r 0.5181874 shin_r 0.4818126
+weight 287 shin_r 0.8407131 thigh_r 0.1592869
+weight 288 shin_r 0.8415000 thigh_r 0.1585000
+weight 289 shin_r 0.5226364 thigh_r 0.4773636
+weight 290 thigh_r 0.9745629 shin_r 0.0254371
+weight 291 thigh_r 0.9762866 shin_r 0.0237134
+weight 292 thigh_r 0.9936191 shin_r 0.0063809
+weight 293 shin_r 0.9443811 thigh_r 0.0556189
+weight 294 shin_r 0.9514077 thigh_r 0.0485923
+weight 295 thigh_r 0.9790259 shin_r 0.0209741
+weight 296 thigh_r 0.9836973 shin_r 0.0163027
+weight 297 thigh_r 0.9945003 shin_r 0.0054997
+weight 298 thigh_r 1.0000000
+weight 299 thigh_r 1.0000000
+weight 300 thigh_r 1.0000000
+weight 301 thigh_r 0.9997090 shin_r 0.0002910
+weight 302 thigh_r 1.0000000
+weight 303 thigh_r 0.9998058 shin_r 0.0001942
+weight 304 thigh_r 0.9996598 shin_r 0.0003402
+weight 305 head 1.0000000
+weight 306 head 1.0000000
+weight 307 head 1.0000000
+weight 308 head 1.0000000
+weight 309 head 1.0000000
+weight 310 head 1.0000000
+weight 311 head 1.0000000
+weight 312 head 1.0000000
+weight 313 head 1.0000000
+weight 314 head 1.0000000
+weight 315 head 1.0000000
+weight 316 head 1.0000000
+weight 317 head 1.0000000
+weight 318 head 1.0000000
+weight 319 head 1.0000000
+weight 320 head 1.0000000
+weight 321 head 1.0000000
+weight 322 head 1.0000000
+weight 323 head 1.0000000
+weight 324 head 1.0000000
+weight 325 head 1.0000000
+weight 326 head 1.0000000
+weight 327 head 1.0000000
+weight 328 head 1.0000000
+weight 329 head 1.0000000
+weight 330 head 1.0000000
+weight 331 head 1.0000000
+weight 332 head 1.0000000
+weight 333 head 1.0000000
+weight 334 head 1.0000000
+weight 335 head 1.0000000
+weight 336 head 1.0000000
+weight 337 head 1.0000000
+weight 338 head 1.0000000
+weight 339 head 1.0000000
+weight 340 head 1.0000000
+weight 341 head 1.0000000
+weight 342 head 1.0000000
+weight 343 head 1.0000000
+weight 344 head 1.0000000
+weight 345 head 1.0000000
+weight 346 head 1.0000000
+weight 347 head 1.0000000
+weight 348 head 1.0000000
+weight 349 head 1.0000000
+weight 350 head 1.0000000
+weight 351 head 1.0000000
+weight 352 head 1.0000000
+weight 353 head 1.0000000
+weight 354 head 1.0000000
+weight 355 head 1.0000000
+weight 356 head 1.0000000
+weight 357 head 1.0000000
+weight 358 head 1.0000000
+weight 359 head 1.0000000
+weight 360 head 1.0000000
+weight 361 head 1.0000000
+weight 362 head 1.0000000
+weight 363 head 1.0000000
+weight 364 head 0.7455551 body 0.2544449
+weight 365 body 0.6053442 head 0.3946558
+weight 366 head 0.9105636 body 0.0894364
+weight 367 head 1.0000000
+weight 368 body 0.8928201 head 0.1071799
+weight 369 head 0.5223926 body 0.4776074
+weight 370 head 1.0000000
+weight 371 head 1.0000000
+weight 372 head 1.0000000
+weight 373 head 1.0000000
+weight 374 head 1.0000000
+weight 375 head 1.0000000
+weight 376 head 1.0000000
+weight 377 head 1.0000000
+weight 378 head 1.0000000
+weight 379 head 1.0000000
+weight 380 head 1.0000000
+weight 381 head 1.0000000
+weight 382 head 1.0000000
+weight 383 head 1.0000000
+weight 384 head 1.0000000
+weight 385 head 1.0000000
+weight 386 head 0.9980744 body 0.0019256
+weight 387 head 0.8964121 body 0.1035879
+weight 388 head 1.0000000
+weight 389 head 1.0000000
+weight 390 head 1.0000000
+weight 391 head 1.0000000
+weight 392 head 1.0000000
+weight 393 head 1.0000000
+weight 394 head 1.0000000
+weight 395 head 1.0000000
+weight 396 head 1.0000000
+weight 397 head 0.9121676 body 0.0878324
+weight 398 head 1.0000000
+weight 399 head 1.0000000
+weight 400 head 1.0000000
+weight 401 head 1.0000000
+weight 402 head 1.0000000
+weight 403 head 1.0000000
+weight 404 head 1.0000000
+weight 405 head 1.0000000
+weight 406 head 1.0000000
+weight 407 head 1.0000000
+weight 408 head 1.0000000
+weight 409 head 1.0000000
+weight 410 head 1.0000000
+weight 411 head 1.0000000
+weight 412 head 1.0000000
+weight 413 head 1.0000000
+weight 414 body 1.0000000
+weight 415 body 1.0000000
+weight 416 body 1.0000000
+weight 417 body 0.7698467 arm_r 0.2301533
+weight 418 body 0.7753417 arm_r 0.2246583
+weight 419 body 0.8613674 arm_r 0.1386326
+weight 420 body 1.0000000
+weight 421 body 1.0000000
+weight 422 body 1.0000000
+weight 423 body 1.0000000
+weight 424 body 0.9674709 arm_r 0.0325291
+weight 425 body 0.9398506 arm_r 0.0601494
+weight 426 body 1.0000000
+weight 427 body 1.0000000
+weight 428 body 1.0000000
+weight 429 body 1.0000000
+weight 430 body 0.6312126 arm_r 0.3687874
+weight 431 body 0.9834491 arm_r 0.0165509
+weight 432 body 0.8703330 arm_r 0.1296670
+weight 433 body 0.9720657 arm_r 0.0279343
+weight 434 body 1.0000000
+weight 435 body 1.0000000
+weight 436 body 1.0000000
+weight 437 body 0.9984909 arm_r 0.0015091
+weight 438 body 1.0000000
+weight 439 body 1.0000000
+weight 440 body 1.0000000
+weight 441 body 1.0000000
+weight 442 body 1.0000000
+weight 443 body 1.0000000
+weight 444 body 1.0000000
+weight 445 body 1.0000000
+weight 446 body 1.0000000
+weight 447 body 1.0000000
+weight 448 body 1.0000000
+weight 449 body 1.0000000
+weight 450 body 1.0000000
+weight 451 body 1.0000000
+weight 452 body 1.0000000
+weight 453 body 1.0000000
+weight 454 body 1.0000000
+weight 455 body 1.0000000
+weight 456 body 1.0000000
+weight 457 body 1.0000000
+weight 458 body 1.0000000
+weight 459 body 1.0000000
+weight 460 body 1.0000000
+weight 461 body 1.0000000
+weight 462 body 1.0000000
+weight 463 body 1.0000000
+weight 464 body 1.0000000
+weight 465 body 1.0000000
+weight 466 body 1.0000000
+weight 467 body 0.9421826 head 0.0578174
+weight 468 head 0.6495881 body 0.3504119
+weight 469 head 0.8310981 body 0.1689019
+weight 470 body 0.8291399 arm_r 0.1708601
+weight 471 body 0.8224707 head 0.1775293
+weight 472 body 1.0000000
+weight 473 body 0.9551578 arm_r 0.0448422
+weight 474 body 1.0000000
+weight 475 body 1.0000000
+weight 476 body 1.0000000
+weight 477 body 0.8168356 arm_r 0.1831644
+weight 478 body 0.7931929 arm_r 0.2068071
+weight 479 body 0.9821367 head 0.0178633
+weight 480 body 1.0000000
+weight 481 body 1.0000000
+weight 482 body 1.0000000
+weight 483 body 0.8963895 arm_r 0.1036105
+weight 484 body 0.9750662 arm_r 0.0249338
+weight 485 body 1.0000000
+weight 486 body 0.9029307 arm_r 0.0970693
+weight 487 body 1.0000000
+weight 488 body 0.8412976 arm_r 0.1587024
+weight 489 body 1.0000000
+weight 490 body 1.0000000
+weight 491 body 1.0000000
+weight 492 body 1.0000000
+weight 493 body 0.6480252 arm_r 0.3519748
+weight 494 body 1.0000000
+weight 495 body 1.0000000
+weight 496 body 1.0000000
+weight 497 body 0.9221399 arm_r 0.0778601
+weight 498 body 0.9780525 arm_r 0.0219475
+weight 499 body 1.0000000
+weight 500 body 1.0000000
+weight 501 body 1.0000000
+weight 502 body 1.0000000
+weight 503 body 1.0000000
+weight 504 body 1.0000000
+weight 505 body 1.0000000
+weight 506 body 1.0000000
+weight 507 body 1.0000000
+weight 508 body 1.0000000
+weight 509 body 1.0000000
+weight 510 body 1.0000000
+weight 511 body 1.0000000
+weight 512 body 1.0000000
+weight 513 body 1.0000000
+weight 514 body 1.0000000
+weight 515 body 1.0000000
+weight 516 body 1.0000000
+weight 517 body 1.0000000
+weight 518 body 1.0000000
+weight 519 body 1.0000000
+weight 520 body 1.0000000
+weight 521 body 1.0000000
+weight 522 body 1.0000000
+weight 523 body 1.0000000
+weight 524 body 1.0000000
+weight 525 body 1.0000000
+weight 526 body 0.9858022 arm_r 0.0141978
+weight 527 body 1.0000000
+weight 528 body 1.0000000
+weight 529 body 1.0000000
+weight 530 body 1.0000000
+weight 531 body 1.0000000
+weight 532 body 1.0000000
+weight 533 body 1.0000000
+weight 534 body 0.9672289 arm_r 0.0327711
+weight 535 body 1.0000000
+weight 536 body 1.0000000
+weight 537 body 1.0000000
+weight 538 body 0.9589112 arm_r 0.0410888
+weight 539 body 1.0000000
+weight 540 body 1.0000000
+weight 541 arm_r 0.6751599 body 0.3248401
+weight 542 body 0.8629124 arm_r 0.1370876
+weight 543 arm_r 0.6461276 body 0.3538724
+weight 544 body 0.8414029 arm_r 0.1585971
+weight 545 body 0.7777025 arm_r 0.2222975
+weight 546 body 0.8157166 arm_r 0.1842834
+weight 547 arm_r 0.6314522 body 0.3685478
+weight 548 body 0.9122253 arm_r 0.0877747
+weight 549 body 0.8463668 arm_r 0.1536332
+weight 550 body 1.0000000
+weight 551 body 1.0000000
+weight 552 body 1.0000000
+weight 553 body 1.0000000
+weight 554 body 1.0000000
+weight 555 body 1.0000000
+weight 556 body 1.0000000
+weight 557 body 0.7077171 arm_r 0.2922829
+weight 558 body 0.6337534 arm_r 0.3662466
+weight 559 body 1.0000000
+weight 560 body 1.0000000
+weight 561 body 0.7850021 arm_r 0.2149979
+weight 562 body 0.5522091 arm_r 0.4477909
+weight 563 body 0.9448883 arm_r 0.0551117
+weight 564 body 0.9925571 arm_r 0.0074429
+weight 565 body 1.0000000
+weight 566 body 1.0000000
+weight 567 body 1.0000000
+weight 568 body 1.0000000
+weight 569 body 1.0000000
+weight 570 body 1.0000000
+weight 571 body 1.0000000
+weight 572 body 1.0000000
+weight 573 arm_r 0.9988242 body 0.0011758
+weight 574 arm_r 0.9972380 body 0.0027620
+weight 575 arm_r 0.9986893 body 0.0013107
+weight 576 arm_r 0.9994701 body 0.0005299
+weight 577 arm_r 0.9994657 body 0.0005343
+weight 578 arm_r 0.9989596 body 0.0010404
+weight 579 arm_r 0.9979484 body 0.0020516
+weight 580 arm_r 0.9979244 body 0.0020756
+weight 581 arm_r 0.9984045 body 0.0015955
+weight 582 arm_r 0.9964253 body 0.0035747
+weight 583 arm_r 0.9941367 body 0.0058633
+weight 584 arm_r 0.9946858 body 0.0053142
+weight 585 arm_r 0.9990287 body 0.0009713
+weight 586 arm_r 0.9995830 body 0.0004170
+weight 587 arm_r 0.9933128 body 0.0066872
+weight 588 arm_r 0.9978415 body 0.0021585
+weight 589 arm_r 0.9046304 body 0.0953696
+weight 590 arm_r 0.8724573 body 0.1275427
+weight 591 arm_r 0.8393640 body 0.1606360
+weight 592 arm_r 0.8222860 body 0.1777140
+weight 593 arm_r 0.8170601 body 0.1829399
+weight 594 arm_r 0.7893147 body 0.2106853
+weight 595 arm_r 0.9155729 body 0.0844271
+weight 596 arm_r 0.7789441 body 0.2210559
+weight 597 body 0.5539739 arm_r 0.4460261
+weight 598 body 0.7406432 arm_r 0.2593568
+weight 599 arm_r 0.7713639 body 0.2286361
+weight 600 arm_r 0.9530653 body 0.0469347
+weight 601 arm_r 0.9926455 body 0.0073545
+weight 602 arm_r 0.9957012 body 0.0042988
+weight 603 body 0.5262773 arm_r 0.4737227
+weight 604 body 0.7962047 arm_r 0.2037953
+weight 605 arm_r 0.7930637 body 0.2069363
+weight 606 arm_r 0.9325309 body 0.0674691
+weight 607 arm_r 0.9834329 body 0.0165671
+weight 608 arm_r 0.9862212 body 0.0137788
+weight 609 arm_r 0.5884210 body 0.4115790
+weight 610 arm_r 0.5001038 body 0.4998962
+weight 611 body 0.6965437 arm_r 0.3034563
+weight 612 arm_r 0.6860020 body 0.3139980
+weight 613 body 0.5484326 arm_r 0.4515674
+weight 614 body 0.7066056 arm_r 0.2933944
+weight 615 arm_r 0.7714345 body 0.2285655
+weight 616 arm_r 0.9588261 body 0.0411739
+weight 617 body 0.5113467 arm_r 0.4886533
+weight 618 body 0.6927482 arm_r 0.3072518
+weight 619 arm_r 0.8058855 body 0.1941145
+weight 620 arm_r 0.9623491 body 0.0376509
+weight 621 arm_r 0.5881203 body 0.4118797
+weight 622 body 0.6436159 arm_r 0.3563841
+weight 623 arm_r 0.8683702 body 0.1316298
+weight 624 arm_r 0.9616102 body 0.0383898
+weight 625 arm_r 0.9914961 body 0.0085039
+weight 626 arm_r 0.9929335 body 0.0070665
+weight 627 arm_r 0.9698659 body 0.0301341
+weight 628 arm_r 0.8129203 body 0.1870797
+weight 629 arm_r 0.7295790 body 0.2704210
+weight 630 arm_r 0.5372669 body 0.4627331
+weight 631 arm_r 0.9578868 body 0.0421132
+weight 632 arm_r 0.9892749 body 0.0107251
+weight 633 arm_r 0.9753528 body 0.0246472
+weight 634 arm_r 0.9753988 body 0.0246012
+weight 635 arm_r 0.9333293 body 0.0666707
+weight 636 arm_r 0.9232239 body 0.0767761
+weight 637 arm_r 0.9116212 body 0.0883788
+weight 638 arm_r 0.9123649 body 0.0876351
+weight 639 arm_r 0.9962325 body 0.0037675
+weight 640 arm_r 0.9985887 body 0.0014113
+weight 641 arm_r 0.9988405 body 0.0011595
+weight 642 arm_r 0.9979891 body 0.0020109
+weight 643 arm_r 0.9950423 body 0.0049577
+weight 644 arm_r 0.9917506 body 0.0082494
+weight 645 arm_r 0.9905178 body 0.0094822
+weight 646 arm_r 0.9925129 body 0.0074871
+weight 647 body 0.7831828 arm_r 0.2168172
+weight 648 arm_r 0.9933696 body 0.0066304
+weight 649 body 0.8188753 arm_r 0.1811247
+weight 650 arm_r 0.9846470 body 0.0153530
+weight 651 arm_r 0.5406190 body 0.4593810
+weight 652 body 0.7399214 arm_r 0.2600786
+weight 653 body 0.7403996 arm_r 0.2596004
+weight 654 arm_r 0.9962262 body 0.0037738
+weight 655 body 0.7289615 arm_r 0.2710385
+weight 656 arm_r 0.9953428 body 0.0046572
+weight 657 body 0.6950257 arm_r 0.3049743
+weight 658 arm_r 0.9919723 body 0.0080277
+weight 659 arm_r 0.9669824 body 0.0330176
+weight 660 body 0.5050338 arm_r 0.4949662
+weight 661 body 1.0000000
+weight 662 body 1.0000000
+weight 663 body 1.0000000
+weight 664 body 1.0000000
+weight 665 body 1.0000000
+weight 666 body 1.0000000
+weight 667 body 1.0000000
+weight 668 arm_r 0.9864106 body 0.0135894
+weight 669 arm_r 0.9956456 body 0.0043544
+weight 670 arm_r 0.9952517 body 0.0047483
+weight 671 arm_r 0.9926694 body 0.0073306
+weight 672 arm_r 0.9816479 body 0.0183521
+weight 673 arm_r 0.9893578 body 0.0106422
+weight 674 arm_r 0.8841699 body 0.1158301
+weight 675 arm_r 0.9755514 body 0.0244486
+weight 676 arm_r 0.8929785 body 0.1070215
+weight 677 arm_r 0.9445120 body 0.0554880
+weight 678 arm_r 0.8977591 body 0.1022409
+weight 679 arm_r 0.9753988 body 0.0246012
+weight 680 arm_r 0.8838293 body 0.1161707
+weight 681 arm_r 1.0000000
+weight 682 arm_r 0.9993936 body 0.0006064
+weight 683 arm_r 1.0000000
+weight 684 arm_r 0.9998017 body 0.0001983
+weight 685 arm_r 1.0000000
+weight 686 arm_r 0.9999116 body 0.0000884
+weight 687 arm_r 1.0000000
+weight 688 arm_r 1.0000000
+weight 689 arm_r 1.0000000
+weight 690 arm_r 1.0000000
+weight 691 arm_r 1.0000000
+weight 692 arm_r 0.9992649 body 0.0007351
+weight 693 arm_r 1.0000000
+weight 694 arm_r 0.9998999 body 0.0001001
+weight 695 arm_r 0.9998068 body 0.0001932
+weight 696 arm_r 1.0000000
+weight 697 arm_r 1.0000000
+weight 698 arm_r 1.0000000
+weight 699 arm_r 1.0000000
+weight 700 arm_r 1.0000000
+weight 701 arm_r 1.0000000
+weight 702 arm_r 1.0000000
+weight 703 arm_r 1.0000000
+weight 704 arm_r 1.0000000
+weight 705 arm_r 1.0000000
+weight 706 arm_r 1.0000000
+weight 707 arm_r 1.0000000
+weight 708 arm_r 1.0000000
+weight 709 arm_r 1.0000000
+weight 710 arm_r 1.0000000
+weight 711 arm_r 1.0000000
+weight 712 arm_r 1.0000000
+weight 713 arm_r 1.0000000
+weight 714 arm_r 1.0000000
+weight 715 arm_r 1.0000000
+weight 716 arm_r 1.0000000
+weight 717 arm_r 1.0000000
+weight 718 arm_r 1.0000000
+weight 719 arm_r 1.0000000
+weight 720 arm_r 1.0000000
+weight 721 arm_r 1.0000000
+weight 722 arm_r 1.0000000
+weight 723 arm_r 1.0000000
+weight 724 arm_r 1.0000000
+weight 725 arm_r 1.0000000
+weight 726 arm_r 1.0000000
+weight 727 arm_r 1.0000000
+weight 728 arm_r 1.0000000
+weight 729 arm_r 1.0000000
+weight 730 arm_r 1.0000000
+weight 731 arm_r 1.0000000
+weight 732 arm_r 1.0000000
+weight 733 arm_r 1.0000000
+weight 734 arm_r 1.0000000
+weight 735 arm_r 1.0000000
+weight 736 arm_r 1.0000000
+weight 737 arm_r 1.0000000
+weight 738 arm_r 1.0000000
+weight 739 arm_r 1.0000000
+weight 740 arm_r 1.0000000
+weight 741 arm_r 1.0000000
+weight 742 arm_r 1.0000000
+weight 743 arm_r 1.0000000
+weight 744 arm_r 1.0000000
+weight 745 arm_r 1.0000000
+weight 746 arm_r 1.0000000
+weight 747 arm_r 1.0000000
+weight 748 arm_r 1.0000000
+weight 749 arm_r 1.0000000
+weight 750 arm_r 1.0000000
+weight 751 arm_r 1.0000000
+weight 752 arm_r 1.0000000
+weight 753 arm_r 1.0000000
+weight 754 arm_r 1.0000000
+weight 755 arm_r 1.0000000
+weight 756 arm_r 1.0000000
+weight 757 arm_r 1.0000000
+weight 758 arm_r 1.0000000
+weight 759 arm_r 1.0000000
+weight 760 arm_r 1.0000000
+weight 761 arm_r 1.0000000
+weight 762 arm_r 1.0000000
+weight 763 arm_r 1.0000000
+weight 764 arm_r 1.0000000
+weight 765 arm_r 1.0000000
+weight 766 arm_r 1.0000000
+weight 767 arm_r 1.0000000
+weight 768 arm_r 1.0000000
+weight 769 arm_r 1.0000000
+weight 770 arm_r 1.0000000
+weight 771 arm_r 1.0000000
+weight 772 arm_r 1.0000000
+weight 773 arm_r 1.0000000
+weight 774 arm_r 1.0000000
+weight 775 arm_r 1.0000000
+weight 776 arm_r 1.0000000
+weight 777 arm_r 1.0000000
+weight 778 arm_r 1.0000000
+weight 779 arm_r 1.0000000
+weight 780 arm_r 1.0000000
+weight 781 arm_r 0.9998773 body 0.0001227
+weight 782 arm_r 0.9995921 body 0.0004079
+weight 783 arm_r 1.0000000
+weight 784 arm_r 0.9999883 body 0.0000117
+weight 785 arm_r 1.0000000
+weight 786 arm_r 1.0000000
+weight 787 arm_r 0.9999846 body 0.0000154
+weight 788 arm_r 1.0000000
+weight 789 arm_r 0.9999780 body 0.0000220
+weight 790 arm_r 0.9996336 body 0.0003664
+weight 791 arm_r 1.0000000
+weight 792 arm_r 1.0000000
+weight 793 arm_r 1.0000000
+weight 794 arm_r 1.0000000
+weight 795 arm_r 1.0000000
+weight 796 arm_r 1.0000000
+weight 797 arm_r 1.0000000
+weight 798 arm_r 1.0000000
+weight 799 arm_r 1.0000000
+weight 800 arm_r 1.0000000
+weight 801 arm_r 1.0000000
+weight 802 arm_r 1.0000000
+weight 803 arm_r 1.0000000
+weight 804 arm_r 1.0000000
+weight 805 arm_r 1.0000000
+weight 806 arm_r 1.0000000
+weight 807 arm_r 1.0000000
+weight 808 arm_r 1.0000000
+weight 809 arm_r 1.0000000
+weight 810 arm_r 1.0000000
+weight 811 arm_r 1.0000000
+weight 812 arm_r 1.0000000
+weight 813 arm_r 1.0000000
+weight 814 arm_r 1.0000000
+weight 815 arm_r 1.0000000
+weight 816 arm_r 1.0000000
+weight 817 arm_r 1.0000000
+weight 818 arm_r 1.0000000
+weight 819 arm_r 1.0000000
+weight 820 arm_r 1.0000000
+weight 821 arm_r 1.0000000
+weight 822 arm_r 1.0000000
+weight 823 arm_r 1.0000000
+weight 824 arm_r 1.0000000
+weight 825 arm_r 1.0000000
+weight 826 arm_r 1.0000000
+weight 827 arm_r 1.0000000
+weight 828 arm_r 1.0000000
+weight 829 arm_r 1.0000000
+weight 830 arm_r 1.0000000
+weight 831 arm_r 1.0000000
+weight 832 body 1.0000000
+weight 833 body 1.0000000
+weight 834 body 1.0000000
+weight 835 body 1.0000000
+weight 836 body 1.0000000
+weight 837 body 1.0000000
+weight 838 body 1.0000000
+weight 839 body 1.0000000
+weight 840 body 1.0000000
+weight 841 body 1.0000000
+weight 842 body 1.0000000
+weight 843 body 1.0000000
+weight 844 body 1.0000000
+weight 845 body 1.0000000
+weight 846 body 1.0000000
+weight 847 body 1.0000000
+weight 848 body 1.0000000
+weight 849 body 1.0000000
+weight 850 arm_r 1.0000000
+weight 851 arm_r 1.0000000
+weight 852 arm_r 1.0000000
+weight 853 arm_r 1.0000000
+weight 854 arm_r 1.0000000
+weight 855 arm_r 1.0000000
+weight 856 arm_r 1.0000000
+weight 857 arm_r 1.0000000
+weight 858 arm_r 1.0000000
+weight 859 arm_r 1.0000000
+weight 860 arm_r 1.0000000
+weight 861 arm_r 1.0000000
+weight 862 arm_r 1.0000000
+weight 863 arm_r 1.0000000
+weight 864 arm_r 1.0000000
+weight 865 arm_r 1.0000000
+weight 866 arm_r 1.0000000
+weight 867 arm_r 1.0000000
+weight 868 arm_r 1.0000000
+weight 869 arm_r 1.0000000
+weight 870 arm_r 1.0000000
+weight 871 arm_r 1.0000000
+weight 872 arm_r 1.0000000
+weight 873 arm_r 1.0000000
+weight 874 arm_r 1.0000000
+weight 875 arm_r 1.0000000
+weight 876 arm_r 1.0000000
+weight 877 arm_r 1.0000000
+weight 878 arm_r 1.0000000
+weight 879 arm_r 1.0000000
+weight 880 arm_r 1.0000000
+weight 881 arm_r 1.0000000
+weight 882 arm_r 1.0000000
+weight 883 arm_r 1.0000000
+weight 884 arm_r 1.0000000
+weight 885 arm_r 1.0000000
+weight 886 arm_r 1.0000000
+weight 887 arm_r 1.0000000
+weight 888 arm_r 1.0000000
+weight 889 arm_r 1.0000000
+weight 890 arm_r 1.0000000
+weight 891 arm_r 1.0000000
+weight 892 arm_r 1.0000000
+weight 893 arm_r 1.0000000
+weight 894 arm_r 1.0000000
+weight 895 arm_r 1.0000000
+weight 896 arm_r 1.0000000
+weight 897 arm_r 1.0000000
+weight 898 arm_r 1.0000000
+weight 899 arm_r 1.0000000
+weight 900 arm_r 1.0000000
+weight 901 arm_r 1.0000000
+weight 902 arm_r 1.0000000
+weight 903 arm_r 1.0000000
+weight 904 arm_r 1.0000000
+weight 905 arm_r 1.0000000
+weight 906 arm_r 1.0000000
+weight 907 arm_r 1.0000000
+weight 908 arm_r 1.0000000
+weight 909 arm_r 1.0000000
+weight 910 arm_r 1.0000000
+weight 911 arm_r 1.0000000
+weight 912 arm_r 1.0000000
+weight 913 arm_r 1.0000000
+weight 914 arm_r 1.0000000
+weight 915 arm_r 1.0000000
+weight 916 arm_r 1.0000000
+weight 917 arm_r 1.0000000
+weight 918 arm_r 1.0000000
+weight 919 arm_r 1.0000000
+weight 920 arm_r 1.0000000
+weight 921 arm_r 1.0000000
+weight 922 arm_r 1.0000000
+weight 923 arm_r 1.0000000
+weight 924 arm_r 1.0000000
+weight 925 arm_r 1.0000000
+weight 926 arm_r 1.0000000
+weight 927 arm_r 1.0000000
+weight 928 arm_r 1.0000000
+weight 929 arm_r 1.0000000
+weight 930 arm_r 1.0000000
+weight 931 arm_r 1.0000000
+weight 932 arm_r 1.0000000
+weight 933 arm_r 1.0000000
+weight 934 arm_r 1.0000000
+weight 935 arm_r 1.0000000
+weight 936 arm_r 1.0000000
+weight 937 arm_r 1.0000000
+weight 938 arm_r 1.0000000
+weight 939 arm_r 1.0000000
+weight 940 arm_r 1.0000000
+weight 941 arm_r 1.0000000
+weight 942 arm_r 1.0000000
+weight 943 arm_r 1.0000000
+weight 944 arm_r 1.0000000
+weight 945 arm_r 1.0000000
+weight 946 arm_r 1.0000000
+weight 947 arm_r 1.0000000
+weight 948 arm_r 1.0000000
+weight 949 arm_r 1.0000000
+weight 950 arm_r 1.0000000
+weight 951 arm_r 1.0000000
+weight 952 arm_r 1.0000000
+weight 953 arm_r 1.0000000
+weight 954 arm_r 1.0000000
+weight 955 arm_r 1.0000000
+weight 956 arm_r 1.0000000
+weight 957 arm_r 1.0000000
+weight 958 arm_r 1.0000000
+weight 959 arm_r 1.0000000
+weight 960 arm_r 1.0000000
+weight 961 arm_r 1.0000000
+weight 962 arm_r 1.0000000
+weight 963 arm_r 1.0000000
+weight 964 arm_r 1.0000000
+weight 965 arm_r 1.0000000
+weight 966 arm_r 1.0000000
+weight 967 arm_r 1.0000000
+weight 968 arm_r 1.0000000
+weight 969 arm_r 1.0000000
+weight 970 arm_r 1.0000000
+weight 971 arm_r 1.0000000
+weight 972 arm_r 1.0000000
+weight 973 arm_r 1.0000000
+weight 974 arm_r 1.0000000
+weight 975 arm_r 1.0000000
+weight 976 arm_r 1.0000000
+weight 977 arm_r 1.0000000
+weight 978 arm_r 1.0000000
+weight 979 arm_r 1.0000000
+weight 980 arm_r 1.0000000
+weight 981 arm_r 1.0000000
+weight 982 arm_r 1.0000000
+weight 983 arm_r 1.0000000
+weight 984 arm_r 1.0000000
+weight 985 arm_r 1.0000000
+weight 986 arm_r 1.0000000
+weight 987 arm_r 1.0000000
+weight 988 arm_r 1.0000000
+weight 989 arm_r 1.0000000
+weight 990 arm_r 1.0000000
+weight 991 arm_r 1.0000000
+weight 992 arm_r 1.0000000
+weight 993 arm_r 1.0000000
+weight 994 arm_r 1.0000000
+weight 995 arm_r 1.0000000
+weight 996 arm_r 1.0000000
+weight 997 arm_r 1.0000000
+weight 998 arm_r 1.0000000
+weight 999 arm_r 1.0000000
+weight 1000 arm_r 1.0000000
+weight 1001 arm_r 1.0000000
+weight 1002 arm_r 1.0000000
+weight 1003 arm_r 1.0000000
+weight 1004 arm_r 1.0000000
+weight 1005 arm_r 1.0000000
+weight 1006 arm_r 1.0000000
+weight 1007 arm_r 1.0000000
+weight 1008 arm_r 1.0000000
+weight 1009 arm_r 1.0000000
+weight 1010 arm_r 1.0000000
+weight 1011 arm_r 1.0000000
+weight 1012 arm_r 1.0000000
+weight 1013 arm_r 1.0000000
+weight 1014 arm_r 1.0000000
+weight 1015 arm_r 1.0000000
+weight 1016 arm_r 1.0000000
+weight 1017 arm_r 1.0000000
+weight 1018 arm_r 1.0000000
+weight 1019 arm_r 1.0000000
+weight 1020 arm_r 1.0000000
+weight 1021 body 0.9656271 arm_r 0.0343729
+weight 1022 body 1.0000000
+weight 1023 body 0.9575114 arm_r 0.0424886
+weight 1024 body 1.0000000
+weight 1025 head 1.0000000
+weight 1026 head 1.0000000
+weight 1027 head 1.0000000
+weight 1028 head 1.0000000
+weight 1029 head 1.0000000
+weight 1030 head 1.0000000
+weight 1031 head 1.0000000
+weight 1032 head 1.0000000
+weight 1033 head 1.0000000
+weight 1034 shin_r 0.8556118 foot_r 0.1443370 thigh_r 0.0000512
+weight 1035 shin_r 0.8293419 foot_r 0.1706334 thigh_r 0.0000247
+weight 1036 shin_r 0.9534771 foot_r 0.0463653 thigh_r 0.0001576
+weight 1037 shin_r 0.9524435 foot_r 0.0473177 thigh_r 0.0002388
+weight 1038 shin_r 0.8295668 foot_r 0.1704223 thigh_r 0.0000109
+weight 1039 shin_r 0.8484044 foot_r 0.1515956
+weight 1040 shin_r 0.9719882 foot_r 0.0279755 thigh_r 0.0000363
+weight 1041 shin_r 0.9683907 foot_r 0.0315002 thigh_r 0.0001091
+weight 1042 shin_r 0.8677316 foot_r 0.1322684
+weight 1043 shin_r 0.9859619 foot_r 0.0140045 thigh_r 0.0000336
+weight 1044 shin_r 0.8279255 foot_r 0.1720453 thigh_r 0.0000291
+weight 1045 body 1.0000000
+weight 1046 body 1.0000000
+weight 1047 body 0.9006680 thigh_l 0.0993320
+weight 1048 body 1.0000000
+weight 1049 body 1.0000000
+weight 1050 body 1.0000000
+weight 1051 body 1.0000000
+weight 1052 thigh_l 0.9925276 body 0.0074724
+weight 1053 thigh_l 0.9926248 body 0.0073752
+weight 1054 thigh_l 0.9984288 body 0.0015712
+weight 1055 thigh_l 0.9980479 body 0.0019521
+weight 1056 thigh_l 0.9724489 body 0.0275511
+weight 1057 thigh_l 0.9329943 body 0.0670057
+weight 1058 thigh_l 0.9486671 body 0.0513329
+weight 1059 thigh_l 0.9931392 body 0.0068608
+weight 1060 thigh_l 0.9595130 body 0.0404870
+weight 1061 thigh_l 0.9655437 body 0.0344563
+weight 1062 thigh_l 0.9839655 body 0.0160345
+weight 1063 thigh_l 0.9852781 body 0.0147219
+weight 1064 thigh_l 0.9860927 body 0.0139073
+weight 1065 thigh_l 0.9950856 body 0.0048521 shin_l 0.0000622
+weight 1066 thigh_l 0.9902494 body 0.0097506
+weight 1067 thigh_l 0.9893335 body 0.0106665
+weight 1068 thigh_l 0.9978928 body 0.0020875 shin_l 0.0000196
+weight 1069 thigh_l 0.9982223 body 0.0017474 shin_l 0.0000303
+weight 1070 thigh_l 0.9958791 body 0.0039874 shin_l 0.0001335
+weight 1071 thigh_l 0.9505865 body 0.0494135
+weight 1072 thigh_l 0.9549920 body 0.0450080
+weight 1073 foot_l 0.8323036 shin_l 0.1676964
+weight 1074 foot_l 0.7690061 shin_l 0.2309939
+weight 1075 foot_l 0.7112111 shin_l 0.2887889
+weight 1076 foot_l 0.7318457 shin_l 0.2681543
+weight 1077 shin_l 0.6314815 foot_l 0.3685185
+weight 1078 shin_l 0.5226056 foot_l 0.4773944
+weight 1079 foot_l 0.6948306 shin_l 0.3051694
+weight 1080 foot_l 0.7187476 shin_l 0.2812524
+weight 1081 shin_l 0.6156198 foot_l 0.3843802
+weight 1082 shin_l 0.6421551 foot_l 0.3578449
+weight 1083 foot_l 0.6877499 shin_l 0.3122501
+weight 1084 shin_l 0.6081532 foot_l 0.3918468
+weight 1085 shin_l 0.9600830 foot_l 0.0398206 thigh_l 0.0000964
+weight 1086 shin_l 0.8698539 foot_l 0.1301461
+weight 1087 shin_l 0.9660171 foot_l 0.0338939 thigh_l 0.0000890
+weight 1088 shin_l 0.8744972 foot_l 0.1255028
+weight 1089 shin_l 0.8869709 foot_l 0.1130291
+weight 1090 shin_l 0.9801820 foot_l 0.0197773 thigh_l 0.0000406
+weight 1091 shin_l 0.9632652 foot_l 0.0366904 thigh_l 0.0000444
+weight 1092 shin_l 0.8830144 foot_l 0.1169856
+weight 1093 shin_l 0.9848447 foot_l 0.0151160 thigh_l 0.0000393
+weight 1094 shin_l 0.8390531 foot_l 0.1609469
+weight 1095 shin_l 0.9700548 foot_l 0.0299064 thigh_l 0.0000388
+weight 1096 shin_l 0.8834371 foot_l 0.1165629
+weight 1097 shin_l 0.9851208 foot_l 0.0148420 thigh_l 0.0000371
+weight 1098 shin_l 0.8557424 foot_l 0.1442576
+weight 1099 shin_l 0.6416020 foot_l 0.3583980
+weight 1100 foot_l 0.6402358 shin_l 0.3597642
+weight 1101 foot_l 0.7155745 shin_l 0.2844255
+weight 1102 shin_l 0.5885545 foot_l 0.4114455
+weight 1103 foot_l 1.0000000
+weight 1104 foot_l 1.0000000
+weight 1105 foot_l 0.9658936 shin_l 0.0341064
+weight 1106 foot_l 0.9257283 shin_l 0.0742717
+weight 1107 foot_l 0.9887723 shin_l 0.0112277
+weight 1108 foot_l 1.0000000
+weight 1109 foot_l 1.0000000
+weight 1110 foot_l 0.9876460 shin_l 0.0123540
+weight 1111 foot_l 1.0000000
+weight 1112 foot_l 0.8959885 shin_l 0.1040115
+weight 1113 foot_l 0.9294564 shin_l 0.0705436
+weight 1114 foot_l 0.8103993 shin_l 0.1896007
+weight 1115 foot_l 0.7964226 shin_l 0.2035774
+weight 1116 foot_l 0.8506149 shin_l 0.1493851
+weight 1117 foot_l 0.8215285 shin_l 0.1784715
+weight 1118 foot_l 0.8407770 shin_l 0.1592230
+weight 1119 foot_l 0.8997993 shin_l 0.1002007
+weight 1120 foot_l 0.8919840 shin_l 0.1080160
+weight 1121 foot_l 0.8922765 shin_l 0.1077235
+weight 1122 foot_l 0.8769211 shin_l 0.1230789
+weight 1123 foot_l 0.8239261 shin_l 0.1760739
+weight 1124 foot_l 0.8122606 shin_l 0.1877394
+weight 1125 foot_l 0.8350470 shin_l 0.1649530
+weight 1126 shin_l 0.5535714 foot_l 0.4464286
+weight 1127 shin_l 0.9914955 foot_l 0.0083869 thigh_l 0.0001176
+weight 1128 shin_l 0.9881904 foot_l 0.0116288 thigh_l 0.0001809
+weight 1129 shin_l 0.9937262 foot_l 0.0061613 thigh_l 0.0001125
+weight 1130 shin_l 0.9930618 foot_l 0.0068525 thigh_l 0.0000857
+weight 1131 foot_l 0.9089189 shin_l 0.0910811
+weight 1132 foot_l 1.0000000
+weight 1133 foot_l 1.0000000
+weight 1134 foot_l 1.0000000
+weight 1135 foot_l 1.0000000
+weight 1136 foot_l 1.0000000
+weight 1137 foot_l 1.0000000
+weight 1138 foot_l 1.0000000
+weight 1139 foot_l 1.0000000
+weight 1140 foot_l 1.0000000
+weight 1141 foot_l 1.0000000
+weight 1142 foot_l 1.0000000
+weight 1143 foot_l 1.0000000
+weight 1144 foot_l 1.0000000
+weight 1145 foot_l 1.0000000
+weight 1146 foot_l 1.0000000
+weight 1147 foot_l 1.0000000
+weight 1148 foot_l 1.0000000
+weight 1149 foot_l 1.0000000
+weight 1150 foot_l 1.0000000
+weight 1151 foot_l 1.0000000
+weight 1152 thigh_l 0.9931643 body 0.0065230 shin_l 0.0003127
+weight 1153 thigh_l 0.9833631 body 0.0160152 thigh_r 0.0005951 shin_l 0.0000265
+weight 1154 thigh_l 0.9890215 body 0.0075325 thigh_r 0.0029750 shin_l 0.0004710
+weight 1155 thigh_l 0.9673269 body 0.0195392 thigh_r 0.0130837 shin_l 0.0000503
+weight 1156 thigh_l 0.9945074 body 0.0054807 thigh_r 0.0000120
+weight 1157 thigh_l 0.9977293 body 0.0022605 shin_l 0.0000102
+weight 1158 thigh_l 0.9916370 body 0.0080277 thigh_r 0.0003352
+weight 1159 thigh_l 0.9966768 body 0.0031655 thigh_r 0.0000828 shin_l 0.0000749
+weight 1160 thigh_l 0.9900133 body 0.0063394 thigh_r 0.0033663 shin_l 0.0002810
+weight 1161 thigh_l 0.9739464 body 0.0159893 thigh_r 0.0100642
+weight 1162 thigh_l 0.9522700 body 0.0415566 thigh_r 0.0061734
+weight 1163 thigh_l 0.8977847 body 0.0907982 thigh_r 0.0114171
+weight 1164 thigh_l 0.8941624 body 0.0544922 thigh_r 0.0513454
+weight 1165 thigh_l 0.7389898 thigh_r 0.1399878 body 0.1210224
+weight 1166 thigh_l 0.9228492 thigh_r 0.0400353 body 0.0371155
+weight 1167 thigh_l 0.7798505 thigh_r 0.1472195 body 0.0729300
+weight 1168 thigh_l 0.9598697 body 0.0400084 thigh_r 0.0001220
+weight 1169 thigh_l 0.9840899 body 0.0158558 thigh_r 0.0000543
+weight 1170 thigh_l 0.9278352 body 0.0577401 thigh_r 0.0144247
+weight 1171 thigh_l 0.9750354 body 0.0225836 thigh_r 0.0023810
+weight 1172 shin_l 0.9788067 foot_l 0.0209482 thigh_l 0.0002451
+weight 1173 shin_l 0.9849869 foot_l 0.0147394 thigh_l 0.0002738
+weight 1174 shin_l 0.9938059 foot_l 0.0059828 thigh_l 0.0002112
+weight 1175 shin_l 0.9912970 foot_l 0.0084049 thigh_l 0.0002981
+weight 1176 shin_l 0.9953139 foot_l 0.0044911 thigh_l 0.0001950
+weight 1177 shin_l 0.9856432 foot_l 0.0142606 thigh_l 0.0000962
+weight 1178 shin_l 0.9944350 foot_l 0.0054146 thigh_l 0.0001504
+weight 1179 shin_l 0.9787212 foot_l 0.0210647 thigh_l 0.0002141
+weight 1180 shin_l 0.9833416 foot_l 0.0162331 thigh_l 0.0004253
+weight 1181 shin_l 0.9882951 foot_l 0.0112523 thigh_l 0.0004526
+weight 1182 shin_l 0.9885592 foot_l 0.0112932 thigh_l 0.0001476
+weight 1183 shin_l 0.9834329 foot_l 0.0162342 thigh_l 0.0003329
+weight 1184 foot_l 0.9675587 shin_l 0.0324413
+weight 1185 foot_l 1.0000000
+weight 1186 body 0.9659643 thigh_l 0.0340357
+weight 1187 body 0.5913124 thigh_l 0.3799245 thigh_r 0.0287631
+weight 1188 body 0.7586942 thigh_r 0.1866114 thigh_l 0.0546944
+weight 1189 body 0.9812792 thigh_r 0.0187208
+weight 1190 body 0.9889624 thigh_l 0.0110376
+weight 1191 body 0.5068981 thigh_l 0.4908522 thigh_r 0.0022497
+weight 1192 body 0.7849178 thigh_l 0.2150822
+weight 1193 body 1.0000000
+weight 1194 body 0.8028953 thigh_l 0.1971047
+weight 1195 body 1.0000000
+weight 1196 body 0.7060691 thigh_l 0.2939309
+weight 1197 body 1.0000000
+weight 1198 body 0.6269187 thigh_r 0.2421375 thigh_l 0.1309438
+weight 1199 thigh_l 0.8075384 body 0.1916420 thigh_r 0.0008196
+weight 1200 thigh_l 0.7138702 body 0.1839386 thigh_r 0.1021911
+weight 1201 thigh_r 0.6189158 body 0.2348496 thigh_l 0.1462346
+weight 1202 thigh_l 0.5521799 thigh_r 0.2487377 body 0.1990824
+weight 1203 thigh_l 0.4631523 thigh_r 0.4230760 body 0.1137718
+weight 1204 thigh_r 0.6370265 thigh_l 0.2438198 body 0.1191536
+weight 1205 thigh_l 0.4858923 body 0.3930514 thigh_r 0.1210562
+weight 1206 body 0.5057443 thigh_r 0.4052185 thigh_l 0.0890372
+weight 1207 thigh_r 0.4504867 body 0.3157113 thigh_l 0.2338020
+weight 1208 thigh_l 0.7591167 body 0.2408833
+weight 1209 thigh_l 0.7862019 body 0.2137981
+weight 1210 thigh_l 0.8304583 body 0.1695417
+weight 1211 thigh_l 0.6813177 body 0.2991343 thigh_r 0.0195480
+weight 1212 thigh_l 0.7826637 body 0.2002042 thigh_r 0.0171321
+weight 1213 shin_l 0.6868662 thigh_l 0.3131338
+weight 1214 shin_l 0.7386659 thigh_l 0.2613341
+weight 1215 thigh_l 0.7369449 shin_l 0.2630551
+weight 1216 thigh_l 0.8781133 shin_l 0.1218867
+weight 1217 shin_l 0.7271301 thigh_l 0.2728699
+weight 1218 thigh_l 0.5704744 shin_l 0.4295256
+weight 1219 shin_l 0.8455774 thigh_l 0.1544226
+weight 1220 thigh_l 0.6318667 shin_l 0.3681333
+weight 1221 thigh_l 0.6198642 shin_l 0.3801358
+weight 1222 shin_l 0.7159693 thigh_l 0.2840307
+weight 1223 shin_l 0.8078202 thigh_l 0.1921798
+weight 1224 thigh_l 0.9294051 shin_l 0.0705949
+weight 1225 thigh_l 0.9972379 shin_l 0.0027621
+weight 1226 thigh_l 0.9935947 shin_l 0.0064053
+weight 1227 thigh_l 0.9930095 shin_l 0.0069905
+weight 1228 thigh_l 0.9578804 shin_l 0.0421196
+weight 1229 thigh_l 0.9921199 shin_l 0.0078801
+weight 1230 thigh_l 0.9087829 shin_l 0.0912171
+weight 1231 thigh_l 0.9946776 shin_l 0.0053224
+weight 1232 thigh_l 0.9731849 shin_l 0.0268151
+weight 1233 thigh_l 0.9970417 shin_l 0.0029583
+weight 1234 thigh_l 0.9139959 shin_l 0.0860041
+weight 1235 thigh_l 0.9697816 shin_l 0.0302184
+weight 1236 shin_l 0.9858742 thigh_l 0.0135942 foot_l 0.0005316
+weight 1237 shin_l 0.9889882 thigh_l 0.0103322 foot_l 0.0006796
+weight 1238 shin_l 0.9790330 thigh_l 0.0209670
+weight 1239 shin_l 0.9807813 thigh_l 0.0192187
+weight 1240 shin_l 0.9892007 thigh_l 0.0104536 foot_l 0.0003457
+weight 1241 shin_l 0.9529886 thigh_l 0.0470114
+weight 1242 shin_l 0.9426570 thigh_l 0.0573430
+weight 1243 shin_l 0.9880951 thigh_l 0.0118524 foot_l 0.0000525
+weight 1244 shin_l 0.9545557 thigh_l 0.0454443
+weight 1245 shin_l 0.9914554 thigh_l 0.0084111 foot_l 0.0001335
+weight 1246 shin_l 0.9922268 thigh_l 0.0069698 foot_l 0.0008034
+weight 1247 shin_l 0.9720807 thigh_l 0.0279193
+weight 1248 shin_l 0.9607738 thigh_l 0.0392262
+weight 1249 shin_l 0.9562085 thigh_l 0.0437915
+weight 1250 shin_l 0.9889686 foot_l 0.0099915 thigh_l 0.0010399
+weight 1251 shin_l 0.9920000 foot_l 0.0068538 thigh_l 0.0011462
+weight 1252 shin_l 0.9942669 foot_l 0.0049870 thigh_l 0.0007461
+weight 1253 shin_l 0.9925901 foot_l 0.0070545 thigh_l 0.0003555
+weight 1254 shin_l 0.9963414 foot_l 0.0032566 thigh_l 0.0004020
+weight 1255 shin_l 0.9879924 foot_l 0.0112815 thigh_l 0.0007261
+weight 1256 thigh_l 0.9991467 body 0.0007994 shin_l 0.0000539
+weight 1257 thigh_l 0.9997677 shin_l 0.0002323
+weight 1258 thigh_l 0.9997499 shin_l 0.0002501
+weight 1259 thigh_l 0.9993431 body 0.0006192 shin_l 0.0000377
+weight 1260 thigh_l 0.9992533 body 0.0005773 shin_l 0.0001693
+weight 1261 thigh_l 0.9996158 shin_l 0.0003842
+weight 1262 thigh_l 0.9986237 body 0.0007890 shin_l 0.0005873
+weight 1263 thigh_l 0.9982670 shin_l 0.0011527 body 0.0005803
+weight 1264 thigh_l 0.9715291 body 0.0257266 thigh_r 0.0027443
+weight 1265 thigh_l 0.9992894 body 0.0004271 shin_l 0.0002835
+weight 1266 thigh_l 0.9993912 shin_l 0.0006088
+weight 1267 thigh_l 0.9978686 shin_l 0.0016538 body 0.0004776
+weight 1268 thigh_l 0.9986025 shin_l 0.0008800 thigh_r 0.0005174
+weight 1269 thigh_l 0.9401555 body 0.0332991 thigh_r 0.0265454
+weight 1270 thigh_l 0.9986092 shin_l 0.0013908
+weight 1271 thigh_l 0.9495574 body 0.0503046 thigh_r 0.0001380
+weight 1272 thigh_l 0.9371121 body 0.0628879
+weight 1273 thigh_l 0.9286014 body 0.0713986
+weight 1274 thigh_l 0.9552393 body 0.0247366 thigh_r 0.0200242
+weight 1275 foot_l 0.8585598 shin_l 0.1414402
+weight 1276 foot_l 0.8458976 shin_l 0.1541024
+weight 1277 foot_l 0.8279776 shin_l 0.1720224
+weight 1278 foot_l 0.8355699 shin_l 0.1644301
+weight 1279 foot_l 0.9108571 shin_l 0.0891429
+weight 1280 foot_l 0.9069377 shin_l 0.0930623
+weight 1281 foot_l 0.9818753 shin_l 0.0181247
+weight 1282 foot_l 1.0000000
+weight 1283 foot_l 1.0000000
+weight 1284 foot_l 1.0000000
+weight 1285 foot_l 1.0000000
+weight 1286 foot_l 1.0000000
+weight 1287 shin_l 0.9866969 thigh_l 0.0122458 foot_l 0.0010573
+weight 1288 shin_l 0.9914492 thigh_l 0.0056881 foot_l 0.0028626
+weight 1289 shin_l 0.9912949 thigh_l 0.0066788 foot_l 0.0020263
+weight 1290 shin_l 0.9960618 foot_l 0.0034440 thigh_l 0.0004942
+weight 1291 shin_l 0.9964613 thigh_l 0.0019214 foot_l 0.0016173
+weight 1292 shin_l 0.9949683 thigh_l 0.0026360 foot_l 0.0023957
+weight 1293 shin_l 0.9969660 foot_l 0.0025419 thigh_l 0.0004921
+weight 1294 shin_l 0.9968949 thigh_l 0.0020188 foot_l 0.0010863
+weight 1295 shin_l 0.9918160 foot_l 0.0049817 thigh_l 0.0032023
+weight 1296 shin_l 0.9921604 foot_l 0.0054344 thigh_l 0.0024052
+weight 1297 shin_l 0.9953950 foot_l 0.0033330 thigh_l 0.0012720
+weight 1298 shin_l 0.9969050 foot_l 0.0015626 thigh_l 0.0015323
+weight 1299 shin_l 0.9935235 thigh_l 0.0049671 foot_l 0.0015094
+weight 1300 foot_l 1.0000000
+weight 1301 foot_l 1.0000000
+weight 1302 thigh_l 0.8997974 shin_l 0.1002026
+weight 1303 shin_l 0.6944376 thigh_l 0.3055624
+weight 1304 thigh_l 0.9913494 shin_l 0.0086506
+weight 1305 thigh_l 0.9919103 shin_l 0.0080897
+weight 1306 thigh_l 0.9967877 shin_l 0.0032123
+weight 1307 thigh_l 0.9907782 body 0.0091961 thigh_r 0.0000257
+weight 1308 thigh_l 0.9859307 body 0.0132884 thigh_r 0.0007809
+weight 1309 thigh_l 0.9112372 body 0.0887628
+weight 1310 thigh_l 0.8780458 body 0.1100530 thigh_r 0.0119012
+weight 1311 shin_l 0.9815594 thigh_l 0.0184068 foot_l 0.0000338
+weight 1312 shin_l 0.7987605 thigh_l 0.2012395
+weight 1313 shin_l 0.9397734 thigh_l 0.0602266
+weight 1314 thigh_l 0.9372421 shin_l 0.0627579
+weight 1315 shin_l 0.9185446 thigh_l 0.0814554
+weight 1316 shin_l 0.9883905 thigh_l 0.0100741 foot_l 0.0015354
+weight 1317 shin_l 0.9811707 thigh_l 0.0184114 foot_l 0.0004178
+weight 1318 shin_l 0.9928481 thigh_l 0.0036080 foot_l 0.0035439
+weight 1319 shin_l 0.9952759 thigh_l 0.0036945 foot_l 0.0010296
+weight 1320 shin_l 0.9954514 thigh_l 0.0039394 foot_l 0.0006092
+weight 1321 shin_l 0.9916274 thigh_l 0.0049003 foot_l 0.0034723
+weight 1322 shin_l 0.9954477 thigh_l 0.0024559 foot_l 0.0020964
+weight 1323 shin_l 0.9962493 thigh_l 0.0028202 foot_l 0.0009305
+weight 1324 foot_l 0.8214385 shin_l 0.1785615
+weight 1325 foot_l 0.8365608 shin_l 0.1634392
+weight 1326 foot_l 0.8273977 shin_l 0.1726023
+weight 1327 foot_l 0.8506382 shin_l 0.1493618
+weight 1328 foot_l 0.9005963 shin_l 0.0994037
+weight 1329 foot_l 0.9744593 shin_l 0.0255407
+weight 1330 foot_l 0.9984749 shin_l 0.0015251
+weight 1331 foot_l 1.0000000
+weight 1332 foot_l 1.0000000
+weight 1333 foot_l 1.0000000
+weight 1334 foot_l 1.0000000
+weight 1335 foot_l 1.0000000
+weight 1336 foot_l 1.0000000
+weight 1337 shin_l 0.8734012 thigh_l 0.1265988
+weight 1338 shin_l 0.8741614 thigh_l 0.1258386
+weight 1339 shin_l 0.5139457 thigh_l 0.4860543
+weight 1340 thigh_l 0.5116923 shin_l 0.4883077
+weight 1341 shin_l 0.6216960 thigh_l 0.3783040
+weight 1342 shin_l 0.9003702 thigh_l 0.0996298
+weight 1343 shin_l 0.9187111 thigh_l 0.0812889
+weight 1344 shin_l 0.6897669 thigh_l 0.3102331
+weight 1345 thigh_l 0.9487636 shin_l 0.0512364
+weight 1346 thigh_l 0.9430254 shin_l 0.0569746
+weight 1347 thigh_l 0.9839897 shin_l 0.0160103
+weight 1348 shin_l 0.9745879 thigh_l 0.0254121
+weight 1349 shin_l 0.9743055 thigh_l 0.0256945
+weight 1350 thigh_l 0.9479140 shin_l 0.0520860
+weight 1351 thigh_l 0.9546375 shin_l 0.0453625
+weight 1352 thigh_l 0.9830942 shin_l 0.0169058
+weight 1353 thigh_l 0.9996286 shin_l 0.0003714
+weight 1354 thigh_l 0.9996360 shin_l 0.0003640
+weight 1355 thigh_l 0.9995073 shin_l 0.0004927
+weight 1356 thigh_l 0.9980594 shin_l 0.0019406
+weight 1357 thigh_l 0.9993884 shin_l 0.0006116
+weight 1358 thigh_l 0.9985617 shin_l 0.0014383
+weight 1359 thigh_l 0.9986457 shin_l 0.0013543
+weight 1360 thigh_l 0.9982933 shin_l 0.0017067
+weight 1361 head 1.0000000
+weight 1362 head 1.0000000
+weight 1363 head 1.0000000
+weight 1364 head 1.0000000
+weight 1365 head 1.0000000
+weight 1366 head 1.0000000
+weight 1367 head 1.0000000
+weight 1368 head 1.0000000
+weight 1369 head 1.0000000
+weight 1370 head 1.0000000
+weight 1371 head 1.0000000
+weight 1372 head 1.0000000
+weight 1373 head 1.0000000
+weight 1374 head 1.0000000
+weight 1375 head 1.0000000
+weight 1376 head 1.0000000
+weight 1377 head 1.0000000
+weight 1378 head 1.0000000
+weight 1379 head 1.0000000
+weight 1380 head 1.0000000
+weight 1381 head 1.0000000
+weight 1382 head 1.0000000
+weight 1383 head 1.0000000
+weight 1384 head 1.0000000
+weight 1385 head 1.0000000
+weight 1386 head 1.0000000
+weight 1387 head 1.0000000
+weight 1388 head 1.0000000
+weight 1389 head 1.0000000
+weight 1390 head 1.0000000
+weight 1391 head 1.0000000
+weight 1392 head 1.0000000
+weight 1393 head 1.0000000
+weight 1394 head 1.0000000
+weight 1395 head 1.0000000
+weight 1396 head 1.0000000
+weight 1397 head 1.0000000
+weight 1398 head 1.0000000
+weight 1399 head 1.0000000
+weight 1400 head 1.0000000
+weight 1401 head 1.0000000
+weight 1402 head 1.0000000
+weight 1403 head 1.0000000
+weight 1404 head 1.0000000
+weight 1405 head 1.0000000
+weight 1406 head 1.0000000
+weight 1407 head 1.0000000
+weight 1408 head 1.0000000
+weight 1409 head 1.0000000
+weight 1410 head 1.0000000
+weight 1411 head 1.0000000
+weight 1412 head 1.0000000
+weight 1413 head 1.0000000
+weight 1414 head 1.0000000
+weight 1415 head 1.0000000
+weight 1416 head 1.0000000
+weight 1417 head 1.0000000
+weight 1418 head 1.0000000
+weight 1419 head 1.0000000
+weight 1420 head 1.0000000
+weight 1421 head 1.0000000
+weight 1422 head 1.0000000
+weight 1423 head 0.9206011 body 0.0793989
+weight 1424 head 1.0000000
+weight 1425 head 0.6980445 body 0.3019555
+weight 1426 head 0.7139359 body 0.2860641
+weight 1427 body 0.6792129 head 0.3207871
+weight 1428 head 0.8695133 body 0.1304867
+weight 1429 head 1.0000000
+weight 1430 body 0.6525903 head 0.3474097
+weight 1431 head 0.7936470 body 0.2063530
+weight 1432 head 1.0000000
+weight 1433 head 1.0000000
+weight 1434 head 1.0000000
+weight 1435 head 1.0000000
+weight 1436 head 1.0000000
+weight 1437 head 1.0000000
+weight 1438 head 1.0000000
+weight 1439 head 1.0000000
+weight 1440 head 1.0000000
+weight 1441 head 1.0000000
+weight 1442 head 1.0000000
+weight 1443 head 1.0000000
+weight 1444 head 1.0000000
+weight 1445 head 1.0000000
+weight 1446 head 1.0000000
+weight 1447 head 1.0000000
+weight 1448 head 1.0000000
+weight 1449 head 1.0000000
+weight 1450 head 1.0000000
+weight 1451 head 1.0000000
+weight 1452 head 1.0000000
+weight 1453 head 0.9916696 body 0.0083304
+weight 1454 head 0.9492793 body 0.0507207
+weight 1455 head 1.0000000
+weight 1456 head 1.0000000
+weight 1457 head 1.0000000
+weight 1458 head 1.0000000
+weight 1459 head 1.0000000
+weight 1460 head 1.0000000
+weight 1461 head 1.0000000
+weight 1462 head 1.0000000
+weight 1463 head 1.0000000
+weight 1464 head 1.0000000
+weight 1465 head 1.0000000
+weight 1466 head 1.0000000
+weight 1467 head 1.0000000
+weight 1468 head 1.0000000
+weight 1469 head 1.0000000
+weight 1470 head 1.0000000
+weight 1471 head 1.0000000
+weight 1472 head 1.0000000
+weight 1473 head 1.0000000
+weight 1474 head 1.0000000
+weight 1475 head 1.0000000
+weight 1476 head 1.0000000
+weight 1477 head 1.0000000
+weight 1478 head 1.0000000
+weight 1479 head 1.0000000
+weight 1480 head 0.9842299 body 0.0157701
+weight 1481 head 1.0000000
+weight 1482 body 1.0000000
+weight 1483 body 0.9800879 arm_l 0.0199121
+weight 1484 body 0.8158443 arm_l 0.1841557
+weight 1485 body 0.9172610 arm_l 0.0827390
+weight 1486 body 0.7924140 arm_l 0.2075860
+weight 1487 body 1.0000000
+weight 1488 body 1.0000000
+weight 1489 body 1.0000000
+weight 1490 body 1.0000000
+weight 1491 body 0.9018775 arm_l 0.0981225
+weight 1492 body 0.9721659 arm_l 0.0278341
+weight 1493 body 1.0000000
+weight 1494 body 1.0000000
+weight 1495 body 1.0000000
+weight 1496 body 1.0000000
+weight 1497 body 1.0000000
+weight 1498 body 0.8693810 arm_l 0.1306190
+weight 1499 body 0.9828053 arm_l 0.0171947
+weight 1500 body 0.9155439 arm_l 0.0844561
+weight 1501 body 0.9699058 arm_l 0.0300942
+weight 1502 body 1.0000000
+weight 1503 body 1.0000000
+weight 1504 body 1.0000000
+weight 1505 body 0.9811102 arm_l 0.0188898
+weight 1506 body 1.0000000
+weight 1507 body 1.0000000
+weight 1508 body 1.0000000
+weight 1509 body 1.0000000
+weight 1510 body 1.0000000
+weight 1511 body 1.0000000
+weight 1512 body 1.0000000
+weight 1513 body 1.0000000
+weight 1514 body 1.0000000
+weight 1515 body 1.0000000
+weight 1516 body 1.0000000
+weight 1517 body 1.0000000
+weight 1518 body 1.0000000
+weight 1519 body 1.0000000
+weight 1520 body 1.0000000
+weight 1521 body 1.0000000
+weight 1522 body 1.0000000
+weight 1523 body 1.0000000
+weight 1524 body 1.0000000
+weight 1525 body 1.0000000
+weight 1526 body 1.0000000
+weight 1527 body 1.0000000
+weight 1528 body 1.0000000
+weight 1529 body 1.0000000
+weight 1530 body 1.0000000
+weight 1531 body 1.0000000
+weight 1532 body 1.0000000
+weight 1533 body 1.0000000
+weight 1534 body 1.0000000
+weight 1535 body 1.0000000
+weight 1536 body 1.0000000
+weight 1537 body 1.0000000
+weight 1538 body 1.0000000
+weight 1539 body 1.0000000
+weight 1540 body 1.0000000
+weight 1541 body 1.0000000
+weight 1542 body 0.8812298 head 0.1187702
+weight 1543 body 0.9886009 head 0.0113991
+weight 1544 body 0.8301082 head 0.1698918
+weight 1545 head 0.7645136 body 0.2354864
+weight 1546 body 0.8698350 head 0.1301650
+weight 1547 head 0.9228899 body 0.0771101
+weight 1548 body 0.7240491 arm_l 0.2759509
+weight 1549 body 0.8713822 head 0.1286178
+weight 1550 body 1.0000000
+weight 1551 body 1.0000000
+weight 1552 body 0.7766212 arm_l 0.2233788
+weight 1553 body 1.0000000
+weight 1554 body 1.0000000
+weight 1555 body 0.9999797 arm_l 0.0000203
+weight 1556 body 0.7006561 arm_l 0.2993439
+weight 1557 body 0.6621199 arm_l 0.3378801
+weight 1558 body 0.9893471 head 0.0106529
+weight 1559 body 1.0000000
+weight 1560 body 1.0000000
+weight 1561 body 1.0000000
+weight 1562 body 1.0000000
+weight 1563 body 1.0000000
+weight 1564 body 1.0000000
+weight 1565 body 0.7370576 arm_l 0.2629424
+weight 1566 body 0.7952152 arm_l 0.2047848
+weight 1567 body 1.0000000
+weight 1568 body 1.0000000
+weight 1569 body 1.0000000
+weight 1570 body 0.7725967 arm_l 0.2274033
+weight 1571 body 1.0000000
+weight 1572 body 1.0000000
+weight 1573 body 0.9281470 arm_l 0.0718530
+weight 1574 body 1.0000000
+weight 1575 body 1.0000000
+weight 1576 body 1.0000000
+weight 1577 body 0.9973158 arm_l 0.0026842
+weight 1578 body 0.8538854 arm_l 0.1461146
+weight 1579 body 1.0000000
+weight 1580 body 1.0000000
+weight 1581 body 1.0000000
+weight 1582 body 1.0000000
+weight 1583 body 0.9093257 arm_l 0.0906743
+weight 1584 body 0.9535728 arm_l 0.0464272
+weight 1585 body 0.9907290 arm_l 0.0092710
+weight 1586 body 1.0000000
+weight 1587 body 1.0000000
+weight 1588 body 1.0000000
+weight 1589 body 1.0000000
+weight 1590 body 1.0000000
+weight 1591 body 1.0000000
+weight 1592 body 1.0000000
+weight 1593 body 1.0000000
+weight 1594 body 1.0000000
+weight 1595 body 1.0000000
+weight 1596 body 1.0000000
+weight 1597 body 1.0000000
+weight 1598 body 1.0000000
+weight 1599 body 1.0000000
+weight 1600 body 1.0000000
+weight 1601 body 1.0000000
+weight 1602 body 1.0000000
+weight 1603 body 1.0000000
+weight 1604 body 1.0000000
+weight 1605 body 1.0000000
+weight 1606 body 1.0000000
+weight 1607 body 1.0000000
+weight 1608 body 1.0000000
+weight 1609 body 0.9778613 arm_l 0.0221387
+weight 1610 body 1.0000000
+weight 1611 body 1.0000000
+weight 1612 body 1.0000000
+weight 1613 body 1.0000000
+weight 1614 body 1.0000000
+weight 1615 body 1.0000000
+weight 1616 body 1.0000000
+weight 1617 body 1.0000000
+weight 1618 body 1.0000000
+weight 1619 body 1.0000000
+weight 1620 body 0.9733419 arm_l 0.0266581
+weight 1621 body 1.0000000
+weight 1622 body 1.0000000
+weight 1623 body 0.9502016 arm_l 0.0497984
+weight 1624 body 1.0000000
+weight 1625 body 1.0000000
+weight 1626 body 0.5988155 arm_l 0.4011845
+weight 1627 body 0.9072900 arm_l 0.0927100
+weight 1628 body 0.6105191 arm_l 0.3894809
+weight 1629 body 0.8632589 arm_l 0.1367411
+weight 1630 body 0.7340714 arm_l 0.2659286
+weight 1631 body 0.7207419 arm_l 0.2792581
+weight 1632 body 0.6354784 arm_l 0.3645216
+weight 1633 body 0.8046711 arm_l 0.1953289
+weight 1634 body 0.7640664 arm_l 0.2359336
+weight 1635 body 0.9617599 arm_l 0.0382401
+weight 1636 body 0.8593263 arm_l 0.1406737
+weight 1637 body 0.8143481 arm_l 0.1271286 head 0.0585234
+weight 1638 body 1.0000000
+weight 1639 body 1.0000000
+weight 1640 body 1.0000000
+weight 1641 body 0.9768347 arm_l 0.0231653
+weight 1642 body 1.0000000
+weight 1643 body 0.5622895 arm_l 0.4377105
+weight 1644 body 0.5801946 arm_l 0.4198054
+weight 1645 body 1.0000000
+weight 1646 body 0.9951219 arm_l 0.0048781
+weight 1647 body 0.7087913 arm_l 0.2912087
+weight 1648 body 0.6737617 arm_l 0.3262383
+weight 1649 body 0.8648674 arm_l 0.1351326
+weight 1650 body 1.0000000
+weight 1651 body 0.9250833 arm_l 0.0749167
+weight 1652 body 1.0000000
+weight 1653 body 1.0000000
+weight 1654 body 1.0000000
+weight 1655 body 1.0000000
+weight 1656 body 1.0000000
+weight 1657 body 1.0000000
+weight 1658 body 1.0000000
+weight 1659 body 1.0000000
+weight 1660 body 1.0000000
+weight 1661 arm_l 0.9999697 body 0.0000303
+weight 1662 arm_l 1.0000000
+weight 1663 arm_l 1.0000000
+weight 1664 arm_l 1.0000000
+weight 1665 arm_l 1.0000000
+weight 1666 arm_l 1.0000000
+weight 1667 arm_l 1.0000000
+weight 1668 arm_l 1.0000000
+weight 1669 arm_l 1.0000000
+weight 1670 arm_l 1.0000000
+weight 1671 arm_l 1.0000000
+weight 1672 arm_l 1.0000000
+weight 1673 arm_l 1.0000000
+weight 1674 arm_l 1.0000000
+weight 1675 arm_l 0.9999796 body 0.0000204
+weight 1676 arm_l 1.0000000
+weight 1677 arm_l 0.9036223 body 0.0963777
+weight 1678 arm_l 0.8695733 body 0.1304267
+weight 1679 arm_l 0.7968034 body 0.2031966
+weight 1680 arm_l 0.8615173 body 0.1384827
+weight 1681 arm_l 0.8785425 body 0.1214575
+weight 1682 arm_l 0.8217228 body 0.1782772
+weight 1683 arm_l 0.9337221 body 0.0662779
+weight 1684 arm_l 0.8259694 body 0.1740306
+weight 1685 arm_l 0.5576312 body 0.4423688
+weight 1686 body 0.6737438 arm_l 0.3262562
+weight 1687 arm_l 0.8561326 body 0.1438674
+weight 1688 arm_l 0.9648144 body 0.0351856
+weight 1689 arm_l 0.9901556 body 0.0098444
+weight 1690 arm_l 0.6232535 body 0.3767465
+weight 1691 body 0.7044973 arm_l 0.2955027
+weight 1692 arm_l 0.8876432 body 0.1123568
+weight 1693 arm_l 0.9591902 body 0.0408098
+weight 1694 arm_l 0.9829028 body 0.0170972
+weight 1695 arm_l 0.9848290 body 0.0151710
+weight 1696 arm_l 0.9458582 body 0.0541418
+weight 1697 arm_l 0.6615588 body 0.3384412
+weight 1698 arm_l 0.5943565 body 0.4056435
+weight 1699 body 0.6129489 arm_l 0.3870511
+weight 1700 arm_l 0.7933808 body 0.2066192
+weight 1701 arm_l 0.8832853 body 0.1167147
+weight 1702 arm_l 0.5484422 body 0.4515578
+weight 1703 body 0.6349594 arm_l 0.3650406
+weight 1704 arm_l 0.8460514 body 0.1539486
+weight 1705 arm_l 0.9648608 body 0.0351392
+weight 1706 arm_l 0.5869037 body 0.4130963
+weight 1707 body 0.6047845 arm_l 0.3952155
+weight 1708 arm_l 0.8555176 body 0.1444824
+weight 1709 arm_l 0.9653516 body 0.0346484
+weight 1710 arm_l 0.9886770 body 0.0113230
+weight 1711 arm_l 0.9934795 body 0.0065205
+weight 1712 arm_l 0.6745590 body 0.3254410
+weight 1713 body 0.5230696 arm_l 0.4769304
+weight 1714 arm_l 0.8895441 body 0.1104559
+weight 1715 arm_l 0.9625153 body 0.0374847
+weight 1716 arm_l 0.9903313 body 0.0096687
+weight 1717 arm_l 0.7575651 body 0.2424349
+weight 1718 arm_l 0.6815743 body 0.3184257
+weight 1719 arm_l 0.7433409 body 0.2566591
+weight 1720 arm_l 0.5782735 body 0.4217265
+weight 1721 arm_l 0.9714497 body 0.0285503
+weight 1722 arm_l 0.9849397 body 0.0150603
+weight 1723 arm_l 0.9811487 body 0.0188513
+weight 1724 arm_l 0.9819491 body 0.0180509
+weight 1725 arm_l 0.9426562 body 0.0573438
+weight 1726 arm_l 0.9535044 body 0.0464956
+weight 1727 arm_l 0.9597284 body 0.0402716
+weight 1728 arm_l 0.9613889 body 0.0386111
+weight 1729 arm_l 0.9995438 body 0.0004562
+weight 1730 arm_l 0.9995889 body 0.0004111
+weight 1731 arm_l 0.9997216 body 0.0002784
+weight 1732 arm_l 0.9997109 body 0.0002891
+weight 1733 arm_l 0.9995615 body 0.0004385
+weight 1734 arm_l 0.9995517 body 0.0004483
+weight 1735 arm_l 0.9993747 body 0.0006253
+weight 1736 arm_l 0.9994464 body 0.0005536
+weight 1737 body 0.7218769 arm_l 0.2781231
+weight 1738 arm_l 0.9902880 body 0.0097120
+weight 1739 body 0.7128472 arm_l 0.2871528
+weight 1740 arm_l 0.9846993 body 0.0153007
+weight 1741 arm_l 0.9360066 body 0.0639934
+weight 1742 body 0.6908869 arm_l 0.3091131
+weight 1743 body 0.6613242 arm_l 0.3386758
+weight 1744 arm_l 0.9921559 body 0.0078441
+weight 1745 body 0.6345526 arm_l 0.3654474
+weight 1746 arm_l 0.9937006 body 0.0062994
+weight 1747 body 0.5639473 arm_l 0.4360527
+weight 1748 arm_l 0.9903063 body 0.0096937
+weight 1749 arm_l 0.6309679 body 0.3690321
+weight 1750 arm_l 0.5429246 body 0.4570754
+weight 1751 body 1.0000000
+weight 1752 body 1.0000000
+weight 1753 body 1.0000000
+weight 1754 body 1.0000000
+weight 1755 body 1.0000000
+weight 1756 body 1.0000000
+weight 1757 body 1.0000000
+weight 1758 body 1.0000000
+weight 1759 body 1.0000000
+weight 1760 arm_l 0.9919428 body 0.0080572
+weight 1761 arm_l 0.9945638 body 0.0054362
+weight 1762 arm_l 0.9929990 body 0.0070010
+weight 1763 arm_l 0.9908664 body 0.0091336
+weight 1764 arm_l 0.9862598 body 0.0137402
+weight 1765 arm_l 0.9851797 body 0.0148203
+weight 1766 arm_l 0.9878020 body 0.0121980
+weight 1767 arm_l 0.9889597 body 0.0110403
+weight 1768 arm_l 0.9850234 body 0.0149766
+weight 1769 arm_l 0.9424584 body 0.0575416
+weight 1770 arm_l 0.9797219 body 0.0202781
+weight 1771 arm_l 0.9502763 body 0.0497237
+weight 1772 arm_l 0.9697538 body 0.0302462
+weight 1773 arm_l 0.9384049 body 0.0615951
+weight 1774 arm_l 0.9810052 body 0.0189948
+weight 1775 arm_l 0.9257215 body 0.0742785
+weight 1776 arm_l 1.0000000
+weight 1777 arm_l 1.0000000
+weight 1778 arm_l 1.0000000
+weight 1779 arm_l 1.0000000
+weight 1780 arm_l 1.0000000
+weight 1781 arm_l 1.0000000
+weight 1782 arm_l 1.0000000
+weight 1783 arm_l 1.0000000
+weight 1784 arm_l 1.0000000
+weight 1785 arm_l 1.0000000
+weight 1786 arm_l 1.0000000
+weight 1787 arm_l 1.0000000
+weight 1788 arm_l 1.0000000
+weight 1789 arm_l 1.0000000
+weight 1790 arm_l 1.0000000
+weight 1791 arm_l 1.0000000
+weight 1792 arm_l 1.0000000
+weight 1793 arm_l 1.0000000
+weight 1794 arm_l 1.0000000
+weight 1795 arm_l 1.0000000
+weight 1796 arm_l 1.0000000
+weight 1797 arm_l 1.0000000
+weight 1798 arm_l 1.0000000
+weight 1799 arm_l 1.0000000
+weight 1800 arm_l 1.0000000
+weight 1801 arm_l 1.0000000
+weight 1802 arm_l 1.0000000
+weight 1803 arm_l 1.0000000
+weight 1804 arm_l 1.0000000
+weight 1805 arm_l 1.0000000
+weight 1806 arm_l 1.0000000
+weight 1807 arm_l 1.0000000
+weight 1808 arm_l 1.0000000
+weight 1809 arm_l 1.0000000
+weight 1810 arm_l 1.0000000
+weight 1811 arm_l 1.0000000
+weight 1812 arm_l 1.0000000
+weight 1813 arm_l 1.0000000
+weight 1814 arm_l 1.0000000
+weight 1815 arm_l 1.0000000
+weight 1816 arm_l 1.0000000
+weight 1817 arm_l 1.0000000
+weight 1818 arm_l 1.0000000
+weight 1819 arm_l 1.0000000
+weight 1820 arm_l 1.0000000
+weight 1821 arm_l 1.0000000
+weight 1822 arm_l 1.0000000
+weight 1823 arm_l 1.0000000
+weight 1824 arm_l 1.0000000
+weight 1825 arm_l 1.0000000
+weight 1826 arm_l 1.0000000
+weight 1827 arm_l 1.0000000
+weight 1828 arm_l 1.0000000
+weight 1829 arm_l 1.0000000
+weight 1830 arm_l 1.0000000
+weight 1831 arm_l 1.0000000
+weight 1832 arm_l 1.0000000
+weight 1833 arm_l 1.0000000
+weight 1834 arm_l 1.0000000
+weight 1835 arm_l 1.0000000
+weight 1836 arm_l 1.0000000
+weight 1837 arm_l 1.0000000
+weight 1838 arm_l 1.0000000
+weight 1839 arm_l 1.0000000
+weight 1840 arm_l 1.0000000
+weight 1841 arm_l 1.0000000
+weight 1842 arm_l 1.0000000
+weight 1843 arm_l 1.0000000
+weight 1844 arm_l 1.0000000
+weight 1845 arm_l 1.0000000
+weight 1846 arm_l 1.0000000
+weight 1847 arm_l 1.0000000
+weight 1848 arm_l 1.0000000
+weight 1849 arm_l 1.0000000
+weight 1850 arm_l 1.0000000
+weight 1851 arm_l 1.0000000
+weight 1852 arm_l 1.0000000
+weight 1853 arm_l 1.0000000
+weight 1854 arm_l 1.0000000
+weight 1855 arm_l 1.0000000
+weight 1856 arm_l 1.0000000
+weight 1857 arm_l 1.0000000
+weight 1858 arm_l 1.0000000
+weight 1859 arm_l 1.0000000
+weight 1860 arm_l 1.0000000
+weight 1861 arm_l 1.0000000
+weight 1862 arm_l 1.0000000
+weight 1863 arm_l 1.0000000
+weight 1864 arm_l 1.0000000
+weight 1865 arm_l 1.0000000
+weight 1866 arm_l 1.0000000
+weight 1867 arm_l 1.0000000
+weight 1868 arm_l 1.0000000
+weight 1869 arm_l 1.0000000
+weight 1870 arm_l 1.0000000
+weight 1871 arm_l 1.0000000
+weight 1872 arm_l 1.0000000
+weight 1873 arm_l 1.0000000
+weight 1874 arm_l 1.0000000
+weight 1875 arm_l 1.0000000
+weight 1876 arm_l 1.0000000
+weight 1877 arm_l 1.0000000
+weight 1878 arm_l 1.0000000
+weight 1879 arm_l 1.0000000
+weight 1880 arm_l 1.0000000
+weight 1881 arm_l 1.0000000
+weight 1882 arm_l 1.0000000
+weight 1883 arm_l 1.0000000
+weight 1884 arm_l 1.0000000
+weight 1885 arm_l 1.0000000
+weight 1886 arm_l 1.0000000
+weight 1887 arm_l 1.0000000
+weight 1888 arm_l 1.0000000
+weight 1889 arm_l 1.0000000
+weight 1890 arm_l 1.0000000
+weight 1891 arm_l 1.0000000
+weight 1892 arm_l 1.0000000
+weight 1893 arm_l 1.0000000
+weight 1894 arm_l 1.0000000
+weight 1895 arm_l 1.0000000
+weight 1896 arm_l 1.0000000
+weight 1897 arm_l 1.0000000
+weight 1898 arm_l 1.0000000
+weight 1899 arm_l 1.0000000
+weight 1900 arm_l 1.0000000
+weight 1901 arm_l 1.0000000
+weight 1902 arm_l 1.0000000
+weight 1903 arm_l 1.0000000
+weight 1904 arm_l 1.0000000
+weight 1905 arm_l 1.0000000
+weight 1906 arm_l 1.0000000
+weight 1907 arm_l 1.0000000
+weight 1908 arm_l 1.0000000
+weight 1909 arm_l 1.0000000
+weight 1910 arm_l 1.0000000
+weight 1911 arm_l 1.0000000
+weight 1912 arm_l 1.0000000
+weight 1913 arm_l 1.0000000
+weight 1914 arm_l 1.0000000
+weight 1915 arm_l 1.0000000
+weight 1916 arm_l 1.0000000
+weight 1917 arm_l 1.0000000
+weight 1918 arm_l 1.0000000
+weight 1919 arm_l 1.0000000
+weight 1920 arm_l 1.0000000
+weight 1921 arm_l 1.0000000
+weight 1922 arm_l 1.0000000
+weight 1923 arm_l 1.0000000
+weight 1924 arm_l 1.0000000
+weight 1925 arm_l 1.0000000
+weight 1926 arm_l 1.0000000
+weight 1927 arm_l 1.0000000
+weight 1928 arm_l 1.0000000
+weight 1929 body 1.0000000
+weight 1930 body 1.0000000
+weight 1931 body 1.0000000
+weight 1932 body 1.0000000
+weight 1933 body 1.0000000
+weight 1934 body 1.0000000
+weight 1935 body 1.0000000
+weight 1936 body 1.0000000
+weight 1937 body 1.0000000
+weight 1938 body 1.0000000
+weight 1939 body 1.0000000
+weight 1940 body 1.0000000
+weight 1941 body 1.0000000
+weight 1942 body 1.0000000
+weight 1943 body 1.0000000
+weight 1944 body 1.0000000
+weight 1945 body 1.0000000
+weight 1946 body 1.0000000
+weight 1947 body 1.0000000
+weight 1948 arm_l 1.0000000
+weight 1949 arm_l 1.0000000
+weight 1950 arm_l 1.0000000
+weight 1951 arm_l 1.0000000
+weight 1952 arm_l 1.0000000
+weight 1953 arm_l 1.0000000
+weight 1954 arm_l 1.0000000
+weight 1955 arm_l 1.0000000
+weight 1956 arm_l 1.0000000
+weight 1957 arm_l 1.0000000
+weight 1958 arm_l 1.0000000
+weight 1959 arm_l 1.0000000
+weight 1960 arm_l 1.0000000
+weight 1961 arm_l 1.0000000
+weight 1962 arm_l 1.0000000
+weight 1963 arm_l 1.0000000
+weight 1964 arm_l 1.0000000
+weight 1965 arm_l 1.0000000
+weight 1966 arm_l 1.0000000
+weight 1967 arm_l 1.0000000
+weight 1968 arm_l 1.0000000
+weight 1969 arm_l 1.0000000
+weight 1970 arm_l 1.0000000
+weight 1971 arm_l 1.0000000
+weight 1972 arm_l 1.0000000
+weight 1973 arm_l 1.0000000
+weight 1974 arm_l 1.0000000
+weight 1975 arm_l 1.0000000
+weight 1976 arm_l 1.0000000
+weight 1977 arm_l 1.0000000
+weight 1978 arm_l 1.0000000
+weight 1979 arm_l 1.0000000
+weight 1980 arm_l 1.0000000
+weight 1981 arm_l 1.0000000
+weight 1982 arm_l 1.0000000
+weight 1983 arm_l 1.0000000
+weight 1984 arm_l 1.0000000
+weight 1985 arm_l 1.0000000
+weight 1986 arm_l 1.0000000
+weight 1987 arm_l 1.0000000
+weight 1988 arm_l 1.0000000
+weight 1989 arm_l 1.0000000
+weight 1990 arm_l 1.0000000
+weight 1991 arm_l 1.0000000
+weight 1992 arm_l 1.0000000
+weight 1993 arm_l 1.0000000
+weight 1994 arm_l 1.0000000
+weight 1995 arm_l 1.0000000
+weight 1996 arm_l 1.0000000
+weight 1997 arm_l 1.0000000
+weight 1998 arm_l 1.0000000
+weight 1999 arm_l 1.0000000
+weight 2000 arm_l 1.0000000
+weight 2001 arm_l 1.0000000
+weight 2002 arm_l 1.0000000
+weight 2003 arm_l 1.0000000
+weight 2004 arm_l 1.0000000
+weight 2005 arm_l 1.0000000
+weight 2006 arm_l 1.0000000
+weight 2007 arm_l 1.0000000
+weight 2008 arm_l 1.0000000
+weight 2009 arm_l 1.0000000
+weight 2010 arm_l 1.0000000
+weight 2011 arm_l 1.0000000
+weight 2012 arm_l 1.0000000
+weight 2013 arm_l 1.0000000
+weight 2014 arm_l 1.0000000
+weight 2015 arm_l 1.0000000
+weight 2016 arm_l 1.0000000
+weight 2017 arm_l 1.0000000
+weight 2018 arm_l 1.0000000
+weight 2019 arm_l 1.0000000
+weight 2020 arm_l 1.0000000
+weight 2021 arm_l 1.0000000
+weight 2022 arm_l 1.0000000
+weight 2023 arm_l 1.0000000
+weight 2024 arm_l 1.0000000
+weight 2025 arm_l 1.0000000
+weight 2026 arm_l 1.0000000
+weight 2027 arm_l 1.0000000
+weight 2028 arm_l 1.0000000
+weight 2029 arm_l 1.0000000
+weight 2030 arm_l 1.0000000
+weight 2031 arm_l 1.0000000
+weight 2032 arm_l 1.0000000
+weight 2033 arm_l 1.0000000
+weight 2034 arm_l 1.0000000
+weight 2035 arm_l 1.0000000
+weight 2036 arm_l 1.0000000
+weight 2037 arm_l 1.0000000
+weight 2038 arm_l 1.0000000
+weight 2039 arm_l 1.0000000
+weight 2040 arm_l 1.0000000
+weight 2041 arm_l 1.0000000
+weight 2042 arm_l 1.0000000
+weight 2043 arm_l 1.0000000
+weight 2044 arm_l 1.0000000
+weight 2045 arm_l 1.0000000
+weight 2046 arm_l 1.0000000
+weight 2047 arm_l 1.0000000
+weight 2048 arm_l 1.0000000
+weight 2049 arm_l 1.0000000
+weight 2050 arm_l 1.0000000
+weight 2051 arm_l 1.0000000
+weight 2052 arm_l 1.0000000
+weight 2053 arm_l 1.0000000
+weight 2054 arm_l 1.0000000
+weight 2055 arm_l 1.0000000
+weight 2056 arm_l 1.0000000
+weight 2057 arm_l 1.0000000
+weight 2058 arm_l 1.0000000
+weight 2059 arm_l 1.0000000
+weight 2060 arm_l 1.0000000
+weight 2061 arm_l 1.0000000
+weight 2062 arm_l 1.0000000
+weight 2063 arm_l 1.0000000
+weight 2064 arm_l 1.0000000
+weight 2065 arm_l 1.0000000
+weight 2066 arm_l 1.0000000
+weight 2067 arm_l 1.0000000
+weight 2068 arm_l 1.0000000
+weight 2069 arm_l 1.0000000
+weight 2070 arm_l 1.0000000
+weight 2071 arm_l 1.0000000
+weight 2072 arm_l 1.0000000
+weight 2073 arm_l 1.0000000
+weight 2074 arm_l 1.0000000
+weight 2075 arm_l 1.0000000
+weight 2076 arm_l 1.0000000
+weight 2077 arm_l 1.0000000
+weight 2078 arm_l 1.0000000
+weight 2079 arm_l 1.0000000
+weight 2080 arm_l 1.0000000
+weight 2081 arm_l 1.0000000
+weight 2082 arm_l 1.0000000
+weight 2083 arm_l 1.0000000
+weight 2084 arm_l 1.0000000
+weight 2085 arm_l 1.0000000
+weight 2086 arm_l 1.0000000
+weight 2087 arm_l 1.0000000
+weight 2088 arm_l 1.0000000
+weight 2089 arm_l 1.0000000
+weight 2090 arm_l 1.0000000
+weight 2091 arm_l 1.0000000
+weight 2092 arm_l 1.0000000
+weight 2093 arm_l 1.0000000
+weight 2094 arm_l 1.0000000
+weight 2095 arm_l 1.0000000
+weight 2096 arm_l 1.0000000
+weight 2097 arm_l 1.0000000
+weight 2098 arm_l 1.0000000
+weight 2099 arm_l 1.0000000
+weight 2100 arm_l 1.0000000
+weight 2101 arm_l 1.0000000
+weight 2102 arm_l 1.0000000
+weight 2103 arm_l 1.0000000
+weight 2104 arm_l 1.0000000
+weight 2105 arm_l 1.0000000
+weight 2106 arm_l 1.0000000
+weight 2107 arm_l 1.0000000
+weight 2108 arm_l 1.0000000
+weight 2109 arm_l 1.0000000
+weight 2110 arm_l 1.0000000
+weight 2111 arm_l 1.0000000
+weight 2112 arm_l 1.0000000
+weight 2113 arm_l 1.0000000
+weight 2114 arm_l 1.0000000
+weight 2115 arm_l 1.0000000
+weight 2116 arm_l 1.0000000
+weight 2117 arm_l 1.0000000
+weight 2118 arm_l 1.0000000
+weight 2119 arm_l 1.0000000
+weight 2120 arm_l 1.0000000
+weight 2121 body 0.9664076 arm_l 0.0335924
+weight 2122 body 1.0000000
+weight 2123 body 0.9701168 arm_l 0.0298832
+weight 2124 head 1.0000000
+weight 2125 head 1.0000000
+weight 2126 head 1.0000000
+weight 2127 head 1.0000000
+weight 2128 head 1.0000000
+weight 2129 head 1.0000000
+weight 2130 head 1.0000000
+weight 2131 head 1.0000000
+weight 2132 head 1.0000000
+weight 2133 shin_l 0.8616892 foot_l 0.1383007 thigh_l 0.0000100
+weight 2134 shin_l 0.8478855 foot_l 0.1521145
+weight 2135 shin_l 0.9554660 foot_l 0.0444731 thigh_l 0.0000609
+weight 2136 shin_l 0.9497595 foot_l 0.0501732 thigh_l 0.0000673
+weight 2137 shin_l 0.8530555 foot_l 0.1469445
+weight 2138 shin_l 0.8680112 foot_l 0.1319888
+weight 2139 shin_l 0.9721422 foot_l 0.0277983 thigh_l 0.0000595
+weight 2140 shin_l 0.9632656 foot_l 0.0366385 thigh_l 0.0000959
+weight 2141 shin_l 0.8288456 foot_l 0.1711544
+weight 2142 body 1.0000000
+weight 2143 body 1.0000000
+weight 2144 body 0.9659849 arm_r 0.0340151
+weight 2145 body 1.0000000
+weight 2146 body 1.0000000
+weight 2147 body 1.0000000
+weight 2148 body 1.0000000
+weight 2149 body 1.0000000
+weight 2150 body 1.0000000
+weight 2151 body 1.0000000
+weight 2152 body 1.0000000
+weight 2153 body 0.9723128 arm_l 0.0276872
+weight 2154 body 0.9967831 arm_l 0.0032169
+weight 2155 body 0.9999890 arm_l 0.0000110
+weight 2156 body 0.9994876 arm_l 0.0005124
+weight 2157 body 1.0000000
+weight 2158 body 1.0000000
+weight 2159 body 1.0000000
+weight 2160 body 1.0000000
+weight 2161 body 1.0000000
+weight 2162 body 1.0000000
+weight 2163 body 1.0000000
+weight 2164 body 1.0000000
+weight 2165 body 1.0000000
+weight 2166 body 1.0000000
+weight 2167 body 1.0000000
+weight 2168 body 1.0000000
+weight 2169 body 1.0000000
+weight 2170 body 0.9966783 arm_l 0.0033217
+weight 2171 body 0.9837677 arm_l 0.0162323
+weight 2172 body 0.9999866 arm_l 0.0000134
+weight 2173 body 0.9994927 arm_l 0.0005073
+weight 2174 body 1.0000000
+weight 2175 body 1.0000000
+weight 2176 body 1.0000000
+weight 2177 body 1.0000000
+weight 2178 body 0.9726585 arm_r 0.0273415
+weight 2179 body 1.0000000
+weight 2180 body 0.9704349 arm_l 0.0295651
+weight 2181 body 0.9725896 arm_l 0.0274104
+weight 2182 body 1.0000000
+weight 2183 head 1.0000000
+weight 2184 head 1.0000000
+weight 2185 head 1.0000000
+weight 2186 head 1.0000000
+weight 2187 head 1.0000000
+weight 2188 head 1.0000000
+weight 2189 head 1.0000000
+weight 2190 head 1.0000000
+weight 2191 head 1.0000000
+weight 2192 arm_l 0.7566322 body 0.2433678
+weight 2193 arm_l 0.6571317 body 0.3428683
+weight 2194 arm_l 0.6476453 body 0.3523547
+weight 2195 arm_l 0.7468484 body 0.2531516
+weight 2196 arm_l 0.7995133 body 0.2004867
+weight 2197 arm_l 0.7113834 body 0.2886166
+weight 2198 arm_l 0.5345133 body 0.4654867
+weight 2199 arm_l 0.8354795 body 0.1645205
+weight 2200 arm_l 0.6764417 body 0.3235583
+weight 2201 arm_l 0.7659796 body 0.2340204
+weight 2202 arm_l 0.7462207 body 0.2537793
+weight 2203 arm_l 0.8178824 body 0.1821176
+weight 2204 arm_l 0.8708596 body 0.1291404
+weight 2205 arm_l 0.8978078 body 0.1021922
+weight 2206 body 0.5614661 arm_l 0.4385339
+weight 2207 arm_l 0.8792585 body 0.1207415
+weight 2208 arm_l 0.9285871 body 0.0714129
+weight 2209 arm_l 0.8923599 body 0.1076401
+weight 2210 arm_l 0.8856545 body 0.1143455
+weight 2211 arm_l 0.9252577 body 0.0747423
+weight 2212 arm_l 0.9353412 body 0.0646588
+weight 2213 arm_l 0.9114922 body 0.0885078
+weight 2214 arm_l 0.8051654 body 0.1948346
+weight 2215 arm_l 0.8921289 body 0.1078711
+weight 2216 arm_l 0.9287402 body 0.0712598
+weight 2217 arm_l 0.9138678 body 0.0861322
+weight 2218 arm_l 0.9381916 body 0.0618084
+weight 2219 arm_l 0.9657739 body 0.0342261
+weight 2220 arm_l 0.9293139 body 0.0706861
+weight 2221 arm_l 0.7791565 body 0.2208435
+weight 2222 arm_l 0.9620161 body 0.0379839
+weight 2223 arm_l 0.9817085 body 0.0182915
+weight 2224 arm_l 0.9732615 body 0.0267385
+weight 2225 arm_l 0.9738527 body 0.0261473
+weight 2226 arm_l 0.9828463 body 0.0171537
+weight 2227 arm_l 0.9749986 body 0.0250014
+weight 2228 arm_l 0.9670944 body 0.0329056
+weight 2229 arm_l 0.9326042 body 0.0673958
+weight 2230 arm_l 0.9195342 body 0.0804658
+weight 2231 arm_l 0.9741121 body 0.0258879
+weight 2232 arm_l 0.9712249 body 0.0287751
+weight 2233 arm_l 0.9799345 body 0.0200655
+weight 2234 arm_l 0.9502470 body 0.0497530
+weight 2235 arm_l 0.8864723 body 0.1135277
+weight 2236 arm_r 0.6648121 body 0.3351879
+weight 2237 arm_r 0.5581898 body 0.4418102
+weight 2238 arm_r 0.5544721 body 0.4455279
+weight 2239 arm_r 0.6629180 body 0.3370820
+weight 2240 arm_r 0.5801697 body 0.4198303
+weight 2241 arm_r 0.6866167 body 0.3133833
+weight 2242 arm_r 0.6559562 body 0.3440438
+weight 2243 arm_r 0.7856543 body 0.2143457
+weight 2244 arm_r 0.8086065 body 0.1913935
+weight 2245 arm_r 0.7001415 body 0.2998585
+weight 2246 arm_r 0.5943974 body 0.4056026
+weight 2247 arm_r 0.7749536 body 0.2250464
+weight 2248 arm_r 0.6815370 body 0.3184630
+weight 2249 arm_r 0.7759460 body 0.2240540
+weight 2250 arm_r 0.8988701 body 0.1011299
+weight 2251 arm_r 0.7672074 body 0.2327926
+weight 2252 arm_r 0.7382841 body 0.2617159
+weight 2253 arm_r 0.8963623 body 0.1036377
+weight 2254 arm_r 0.8338984 body 0.1661016
+weight 2255 arm_r 0.8319311 body 0.1680689
+weight 2256 arm_r 0.8924982 body 0.1075018
+weight 2257 arm_r 0.8395528 body 0.1604472
+weight 2258 arm_r 0.8860418 body 0.1139582
+weight 2259 arm_r 0.9342227 body 0.0657773
+weight 2260 arm_r 0.8642779 body 0.1357221
+weight 2261 arm_r 0.9101945 body 0.0898055
+weight 2262 arm_r 0.8580400 body 0.1419600
+weight 2263 arm_r 0.9305302 body 0.0694698
+weight 2264 arm_r 0.8994502 body 0.1005498
+weight 2265 arm_r 0.8937714 body 0.1062286
+weight 2266 arm_r 0.9008980 body 0.0991020
+weight 2267 arm_r 0.9325533 body 0.0674467
+weight 2268 arm_r 0.8221690 body 0.1778310
+weight 2269 arm_r 0.9707191 body 0.0292809
+weight 2270 arm_r 0.9662587 body 0.0337413
+weight 2271 arm_r 0.9794521 body 0.0205479
+weight 2272 arm_r 0.9494982 body 0.0505018
+weight 2273 arm_r 0.9664656 body 0.0335344
+weight 2274 arm_r 0.9050811 body 0.0949189
+weight 2275 arm_r 0.8018317 body 0.1981683
+weight 2276 arm_r 0.9826614 body 0.0173386
+weight 2277 arm_r 0.9728820 body 0.0271180
+weight 2278 arm_r 0.9815045 body 0.0184955
+weight 2279 arm_r 0.9715574 body 0.0284426
+weight 2280 arm_r 0.9580762 body 0.0419238
+weight 2281 arm_r 0.9431419 body 0.0568581
+weight 2282 arm_l 0.7566322 body 0.2433678
+weight 2283 arm_l 0.6571317 body 0.3428683
+weight 2284 arm_l 0.6476453 body 0.3523547
+weight 2285 arm_l 0.7468484 body 0.2531516
+weight 2286 arm_l 0.7995133 body 0.2004867
+weight 2287 arm_l 0.7113834 body 0.2886166
+weight 2288 arm_l 0.6764417 body 0.3235583
+weight 2289 arm_l 0.7659796 body 0.2340204
+weight 2290 arm_l 0.7462207 body 0.2537793
+weight 2291 arm_l 0.8178824 body 0.1821176
+weight 2292 arm_l 0.9285871 body 0.0714129
+weight 2293 arm_l 0.8923599 body 0.1076401
+weight 2294 arm_l 0.8856545 body 0.1143455
+weight 2295 arm_l 0.9252577 body 0.0747423
+weight 2296 arm_l 0.9353412 body 0.0646588
+weight 2297 arm_l 0.9114922 body 0.0885078
+weight 2298 arm_l 0.8921289 body 0.1078711
+weight 2299 arm_l 0.9287402 body 0.0712598
+weight 2300 arm_l 0.9138678 body 0.0861322
+weight 2301 arm_l 0.9381916 body 0.0618084
+weight 2302 arm_l 0.9817085 body 0.0182915
+weight 2303 arm_l 0.9738221 body 0.0261779
+weight 2304 arm_l 0.9828446 body 0.0171554
+weight 2305 arm_l 0.9749986 body 0.0250014
+weight 2306 arm_l 0.9670944 body 0.0329056
+weight 2307 arm_l 0.9741121 body 0.0258879
+weight 2308 arm_l 0.9828726 body 0.0171274
+weight 2309 arm_l 0.9712249 body 0.0287751
+weight 2310 arm_l 0.9799345 body 0.0200655
+weight 2311 arm_r 0.6648121 body 0.3351879
+weight 2312 arm_r 0.5581898 body 0.4418102
+weight 2313 arm_r 0.5544721 body 0.4455279
+weight 2314 arm_r 0.6629180 body 0.3370820
+weight 2315 arm_r 0.5801697 body 0.4198303
+weight 2316 arm_r 0.6866167 body 0.3133833
+weight 2317 arm_r 0.7001415 body 0.2998585
+weight 2318 arm_r 0.5943974 body 0.4056026
+weight 2319 arm_r 0.7749536 body 0.2250464
+weight 2320 arm_r 0.6815370 body 0.3184630
+weight 2321 arm_r 0.8963623 body 0.1036377
+weight 2322 arm_r 0.8338984 body 0.1661016
+weight 2323 arm_r 0.8319311 body 0.1680689
+weight 2324 arm_r 0.8924982 body 0.1075018
+weight 2325 arm_r 0.8395528 body 0.1604472
+weight 2326 arm_r 0.8860418 body 0.1139582
+weight 2327 arm_r 0.9101945 body 0.0898055
+weight 2328 arm_r 0.8580400 body 0.1419600
+weight 2329 arm_r 0.9305302 body 0.0694698
+weight 2330 arm_r 0.8994502 body 0.1005498
+weight 2331 arm_r 0.9826121 body 0.0173879
+weight 2332 arm_r 0.9662587 body 0.0337413
+weight 2333 arm_r 0.9794521 body 0.0205479
+weight 2334 arm_r 0.9494982 body 0.0505018
+weight 2335 arm_r 0.9664656 body 0.0335344
+weight 2336 arm_r 0.9834149 body 0.0165851
+weight 2337 arm_r 0.9708851 body 0.0291149
+weight 2338 arm_r 0.9815045 body 0.0184955
+weight 2339 arm_r 0.9715574 body 0.0284426
+weight 2340 head 1.0000000
+weight 2341 head 1.0000000
+weight 2342 head 1.0000000
+weight 2343 head 1.0000000
+weight 2344 head 1.0000000
+weight 2345 head 1.0000000
+weight 2346 head 1.0000000
+weight 2347 head 1.0000000
+weight 2348 head 1.0000000
+weight 2349 head 1.0000000
+weight 2350 head 1.0000000
+weight 2351 head 1.0000000
+weight 2352 head 1.0000000
+weight 2353 head 1.0000000
+weight 2354 head 1.0000000
+weight 2355 head 1.0000000
+weight 2356 head 1.0000000
+weight 2357 head 1.0000000
+weight 2358 head 1.0000000
+weight 2359 head 1.0000000
+weight 2360 head 1.0000000
+weight 2361 head 1.0000000
+weight 2362 head 1.0000000
+weight 2363 head 1.0000000
+weight 2364 head 1.0000000
+weight 2365 head 1.0000000
+weight 2366 head 1.0000000
+weight 2367 head 1.0000000
+weight 2368 head 1.0000000
+weight 2369 head 1.0000000
+weight 2370 head 1.0000000
+weight 2371 head 1.0000000
+weight 2372 head 1.0000000
+weight 2373 head 1.0000000
+weight 2374 head 1.0000000
+weight 2375 head 1.0000000
+weight 2376 head 1.0000000
+weight 2377 head 1.0000000
+weight 2378 head 1.0000000
+weight 2379 head 1.0000000
+weight 2380 head 1.0000000
+weight 2381 head 1.0000000
+weight 2382 head 1.0000000
+weight 2383 head 1.0000000
+weight 2384 head 1.0000000
+weight 2385 head 1.0000000
+weight 2386 head 1.0000000
+weight 2387 head 1.0000000
+weight 2388 head 1.0000000
+weight 2389 head 1.0000000
+weight 2390 head 1.0000000
+weight 2391 head 1.0000000
+weight 2392 body 1.0000000
+weight 2393 body 1.0000000
+weight 2394 body 1.0000000
+weight 2395 body 1.0000000
+weight 2396 body 1.0000000
+weight 2397 body 1.0000000
+weight 2398 body 1.0000000
+weight 2399 body 1.0000000
+weight 2400 body 1.0000000
+weight 2401 body 1.0000000
+weight 2402 body 1.0000000
+weight 2403 body 1.0000000
+weight 2404 body 1.0000000
+weight 2405 body 1.0000000
+weight 2406 body 1.0000000
+weight 2407 body 1.0000000
+weight 2408 body 1.0000000
+weight 2409 body 1.0000000
+weight 2410 body 1.0000000
+weight 2411 body 1.0000000
+weight 2412 body 1.0000000
+weight 2413 body 0.9759813 thigh_r 0.0240187
+weight 2414 body 1.0000000
+weight 2415 body 1.0000000
+weight 2416 body 1.0000000
+weight 2417 body 1.0000000
+weight 2418 body 1.0000000
+weight 2419 body 1.0000000
+weight 2420 body 1.0000000
+weight 2421 body 1.0000000
+weight 2422 body 1.0000000
+weight 2423 body 1.0000000
+weight 2424 body 1.0000000
+weight 2425 body 1.0000000
+weight 2426 body 1.0000000
+weight 2427 body 1.0000000
+weight 2428 body 1.0000000
+weight 2429 body 1.0000000
+weight 2430 body 1.0000000
+weight 2431 body 1.0000000
+weight 2432 body 1.0000000
+weight 2433 body 1.0000000
+weight 2434 body 1.0000000
+weight 2435 body 1.0000000
+weight 2436 body 1.0000000
+weight 2437 body 1.0000000
+weight 2438 body 1.0000000
+weight 2439 body 1.0000000
+weight 2440 body 1.0000000
+weight 2441 body 1.0000000
+weight 2442 body 1.0000000
+weight 2443 body 0.9028061 thigh_r 0.0971939
+weight 2444 body 0.9978444 thigh_r 0.0021556
+weight 2445 body 0.8393575 thigh_r 0.1606425
+weight 2446 body 0.8985998 thigh_r 0.1014002
+weight 2447 body 0.9701646 thigh_r 0.0298354
+weight 2448 body 1.0000000
+weight 2449 body 1.0000000
+weight 2450 body 1.0000000
+weight 2451 body 1.0000000
+weight 2452 body 1.0000000
+weight 2453 body 1.0000000
+weight 2454 body 1.0000000
+weight 2455 body 1.0000000
+weight 2456 body 1.0000000
+weight 2457 body 1.0000000
+weight 2458 body 1.0000000
+weight 2459 body 1.0000000
+weight 2460 body 1.0000000
+weight 2461 body 1.0000000
+weight 2462 body 1.0000000
+weight 2463 body 1.0000000
+weight 2464 body 0.9286632 thigh_r 0.0713368
+weight 2465 body 1.0000000
+weight 2466 body 1.0000000
+weight 2467 body 1.0000000
+weight 2468 body 1.0000000
+weight 2469 body 1.0000000
+weight 2470 body 1.0000000
+weight 2471 body 1.0000000
+weight 2472 body 1.0000000
+weight 2473 body 1.0000000
+weight 2474 body 1.0000000
+weight 2475 body 1.0000000
+weight 2476 body 1.0000000
+weight 2477 body 1.0000000
+weight 2478 body 1.0000000
+weight 2479 body 1.0000000
+weight 2480 body 1.0000000
+weight 2481 body 1.0000000
+weight 2482 body 1.0000000
+weight 2483 body 1.0000000
+weight 2484 body 1.0000000
+weight 2485 body 1.0000000
+weight 2486 body 1.0000000
+weight 2487 body 1.0000000
+weight 2488 body 1.0000000
+weight 2489 body 1.0000000
+weight 2490 body 1.0000000
+weight 2491 body 1.0000000
+weight 2492 body 1.0000000
+weight 2493 body 1.0000000
+weight 2494 body 1.0000000
+weight 2495 body 1.0000000
+weight 2496 body 1.0000000
+weight 2497 body 1.0000000
+weight 2498 body 1.0000000
+weight 2499 body 1.0000000
+weight 2500 body 1.0000000
+weight 2501 body 1.0000000
+weight 2502 body 1.0000000
+weight 2503 body 1.0000000
+weight 2504 body 1.0000000
+weight 2505 body 1.0000000
+weight 2506 body 1.0000000
+weight 2507 body 1.0000000
+weight 2508 body 1.0000000
+weight 2509 body 1.0000000
+weight 2510 body 1.0000000
+weight 2511 body 1.0000000
+weight 2512 body 1.0000000
+weight 2513 body 1.0000000
+weight 2514 body 1.0000000
+weight 2515 body 1.0000000
+weight 2516 body 1.0000000
+weight 2517 body 1.0000000
+weight 2518 body 1.0000000
+weight 2519 body 1.0000000
+weight 2520 body 1.0000000
+weight 2521 body 1.0000000
+weight 2522 body 1.0000000
+weight 2523 body 1.0000000
+weight 2524 body 1.0000000
+weight 2525 body 1.0000000
+weight 2526 body 1.0000000
+weight 2527 body 1.0000000
+weight 2528 body 0.9366257 thigh_l 0.0633743
+weight 2529 body 1.0000000
+weight 2530 body 0.8902918 thigh_l 0.1097082
+weight 2531 body 0.9512211 thigh_l 0.0487789
+weight 2532 body 1.0000000
+weight 2533 body 1.0000000
+weight 2534 body 1.0000000
+weight 2535 body 1.0000000
+weight 2536 body 1.0000000
+weight 2537 body 1.0000000
+weight 2538 body 1.0000000
+weight 2539 body 1.0000000
+weight 2540 body 1.0000000
+weight 2541 body 1.0000000
+weight 2542 body 1.0000000
+weight 2543 body 1.0000000
+weight 2544 body 1.0000000
+weight 2545 body 1.0000000
+weight 2546 body 1.0000000
+weight 2547 body 1.0000000
+weight 2548 body 1.0000000
+weight 2549 body 1.0000000
+weight 2550 cape 1.0000000
+weight 2551 cape 1.0000000
+weight 2552 cape 1.0000000
+weight 2553 cape 1.0000000
+weight 2554 cape 1.0000000
+weight 2555 cape 1.0000000
+weight 2556 cape 1.0000000
+weight 2557 cape 1.0000000
+weight 2558 cape 1.0000000
+weight 2559 cape 1.0000000
+weight 2560 cape 1.0000000
+weight 2561 cape 1.0000000
+weight 2562 cape 1.0000000
+weight 2563 cape 1.0000000
+weight 2564 cape 1.0000000
+weight 2565 cape 1.0000000
+weight 2566 cape 1.0000000
+weight 2567 cape 1.0000000
+weight 2568 cape 1.0000000
+weight 2569 cape 1.0000000
+weight 2570 cape 1.0000000
+weight 2571 cape 1.0000000
+weight 2572 cape 1.0000000
+weight 2573 cape 1.0000000
+weight 2574 cape 1.0000000
+weight 2575 cape 1.0000000
+weight 2576 cape 1.0000000
+weight 2577 cape 1.0000000
+weight 2578 cape 1.0000000
+weight 2579 cape 1.0000000
+weight 2580 cape 1.0000000
+weight 2581 cape 1.0000000
+weight 2582 cape 1.0000000
+weight 2583 cape 1.0000000
+weight 2584 cape 1.0000000
+weight 2585 cape 1.0000000
+weight 2586 cape 1.0000000
+weight 2587 cape 1.0000000
+weight 2588 cape 1.0000000
+weight 2589 cape 1.0000000
+weight 2590 cape 1.0000000
+weight 2591 cape 1.0000000
+weight 2592 cape 1.0000000
+weight 2593 cape 1.0000000
+weight 2594 cape 1.0000000
+weight 2595 cape 1.0000000
+weight 2596 cape 1.0000000
+weight 2597 cape 1.0000000
+weight 2598 cape 1.0000000
+weight 2599 cape 1.0000000
+weight 2600 cape 1.0000000
+weight 2601 cape 1.0000000
+weight 2602 cape 1.0000000
+weight 2603 cape 1.0000000
+weight 2604 cape 1.0000000
+weight 2605 cape 1.0000000
+weight 2606 cape 1.0000000
+weight 2607 cape 1.0000000
+weight 2608 cape 1.0000000
+weight 2609 cape 1.0000000
+weight 2610 cape 1.0000000
+weight 2611 cape 1.0000000
+weight 2612 cape 1.0000000
+weight 2613 cape 1.0000000
+weight 2614 cape 1.0000000
+weight 2615 cape 1.0000000
+weight 2616 cape 1.0000000
+weight 2617 cape 1.0000000
+weight 2618 cape 1.0000000
+weight 2619 cape 1.0000000
+weight 2620 cape 1.0000000
+weight 2621 cape 1.0000000
+weight 2622 cape 1.0000000
+weight 2623 cape 1.0000000
+weight 2624 cape 1.0000000
+weight 2625 cape 1.0000000
+weight 2626 cape 1.0000000
+weight 2627 cape 1.0000000
+weight 2628 cape 1.0000000
+weight 2629 cape 1.0000000
+weight 2630 cape 1.0000000
+weight 2631 cape 1.0000000
+weight 2632 cape 1.0000000
+weight 2633 cape 1.0000000
+weight 2634 cape 1.0000000
+weight 2635 cape 1.0000000
+weight 2636 cape 1.0000000
+weight 2637 cape 1.0000000
+weight 2638 cape 1.0000000
+weight 2639 cape 1.0000000
+weight 2640 cape 1.0000000
+weight 2641 cape 1.0000000
+weight 2642 cape 1.0000000
+weight 2643 cape 1.0000000
+weight 2644 cape 1.0000000
+weight 2645 cape 1.0000000
+weight 2646 cape 1.0000000
+weight 2647 cape 1.0000000
+weight 2648 cape 1.0000000
+weight 2649 cape 1.0000000
+weight 2650 cape 1.0000000
+weight 2651 cape 1.0000000
+weight 2652 cape 1.0000000
+weight 2653 cape 1.0000000
+weight 2654 cape 1.0000000
+weight 2655 cape 1.0000000
+weight 2656 cape 1.0000000
+weight 2657 cape 1.0000000
+weight 2658 cape 1.0000000
+weight 2659 cape 1.0000000
+weight 2660 cape 1.0000000
+weight 2661 cape 1.0000000
+weight 2662 cape 1.0000000
+weight 2663 cape 1.0000000
+weight 2664 cape 1.0000000
+weight 2665 cape 1.0000000
+weight 2666 cape 1.0000000
+weight 2667 cape 1.0000000
+weight 2668 cape 1.0000000
+weight 2669 cape 1.0000000
+weight 2670 cape 1.0000000
+weight 2671 cape 1.0000000
+weight 2672 cape 1.0000000
+weight 2673 cape 1.0000000
+weight 2674 cape 1.0000000
+weight 2675 cape 1.0000000
+weight 2676 cape 1.0000000
+weight 2677 cape 1.0000000
+weight 2678 cape 1.0000000
+weight 2679 cape 1.0000000
+weight 2680 cape 1.0000000
+weight 2681 cape 1.0000000
+weight 2682 cape 1.0000000
+weight 2683 cape 1.0000000
+weight 2684 cape 1.0000000
+weight 2685 cape 1.0000000
+weight 2686 cape 1.0000000
+weight 2687 cape 1.0000000
+weight 2688 cape 1.0000000
+weight 2689 cape 1.0000000
+weight 2690 cape 1.0000000
+weight 2691 cape 1.0000000
+weight 2692 cape 1.0000000
+weight 2693 cape 1.0000000
+weight 2694 cape 1.0000000
+weight 2695 cape 1.0000000
+weight 2696 cape 1.0000000
+weight 2697 cape 1.0000000
+weight 2698 cape 1.0000000
+weight 2699 cape 1.0000000
+weight 2700 cape 1.0000000
+weight 2701 cape 1.0000000
+weight 2702 cape 1.0000000
+weight 2703 cape 1.0000000
+weight 2704 cape 1.0000000
+weight 2705 cape 1.0000000
+weight 2706 cape 1.0000000
+weight 2707 cape 1.0000000
+weight 2708 cape 1.0000000
+weight 2709 cape 1.0000000
+weight 2710 cape 1.0000000
+weight 2711 cape 1.0000000
+weight 2712 cape 1.0000000
+weight 2713 cape 1.0000000
+weight 2714 cape 1.0000000
+weight 2715 cape 1.0000000
+weight 2716 cape 1.0000000
+weight 2717 cape 1.0000000
+weight 2718 cape 1.0000000
+weight 2719 cape 1.0000000
+weight 2720 cape 1.0000000
+weight 2721 cape 1.0000000
+weight 2722 cape 1.0000000
+weight 2723 cape 1.0000000
+weight 2724 cape 1.0000000
+weight 2725 cape 1.0000000
+weight 2726 cape 1.0000000
+weight 2727 cape 1.0000000
+weight 2728 cape 1.0000000
+weight 2729 cape 1.0000000
+weight 2730 cape 1.0000000
+weight 2731 cape 1.0000000
+weight 2732 cape 1.0000000
+weight 2733 cape 1.0000000
+weight 2734 cape 1.0000000
+weight 2735 cape 1.0000000
+weight 2736 cape 1.0000000
+weight 2737 cape 1.0000000
+weight 2738 cape 1.0000000
+weight 2739 cape 1.0000000
+weight 2740 cape 1.0000000
+weight 2741 cape 1.0000000
+weight 2742 cape 1.0000000
+weight 2743 cape 1.0000000
+weight 2744 cape 1.0000000
+weight 2745 cape 1.0000000
+weight 2746 cape 1.0000000
+weight 2747 cape 1.0000000
+weight 2748 cape 1.0000000
+weight 2749 cape 1.0000000
+weight 2750 cape 1.0000000
+weight 2751 cape 1.0000000
+weight 2752 cape 1.0000000
+weight 2753 cape 1.0000000
+weight 2754 cape 1.0000000
+weight 2755 cape 1.0000000
+weight 2756 cape 1.0000000
+weight 2757 cape 1.0000000
+weight 2758 cape 1.0000000
+weight 2759 cape 1.0000000
+weight 2760 cape 1.0000000
+weight 2761 cape 1.0000000
+weight 2762 cape 1.0000000
+weight 2763 cape 1.0000000
+weight 2764 cape 1.0000000
+weight 2765 cape 1.0000000
+weight 2766 cape 1.0000000
+weight 2767 cape 1.0000000
+weight 2768 cape 1.0000000
+weight 2769 cape 1.0000000
+weight 2770 cape 1.0000000
+weight 2771 cape 1.0000000
+weight 2772 cape 1.0000000
+weight 2773 cape 1.0000000
+weight 2774 cape 1.0000000
+weight 2775 cape 1.0000000
+weight 2776 cape 1.0000000
+weight 2777 cape 1.0000000
+weight 2778 cape 1.0000000
+weight 2779 cape 1.0000000
+weight 2780 cape 1.0000000
+weight 2781 cape 1.0000000
+weight 2782 cape 1.0000000
+weight 2783 cape 1.0000000
+weight 2784 cape 1.0000000
+weight 2785 cape 1.0000000
+weight 2786 cape 1.0000000
+weight 2787 cape 1.0000000
+weight 2788 cape 1.0000000
+weight 2789 cape 1.0000000
+weight 2790 cape 1.0000000
+weight 2791 cape 1.0000000
+weight 2792 cape 1.0000000
+weight 2793 cape 1.0000000
+weight 2794 cape 1.0000000
+weight 2795 cape 1.0000000
+weight 2796 cape 1.0000000
+weight 2797 cape 1.0000000
+weight 2798 cape 1.0000000
+weight 2799 cape 1.0000000
+weight 2800 cape 1.0000000
+weight 2801 cape 1.0000000
+weight 2802 cape 1.0000000
+weight 2803 cape 1.0000000
+weight 2804 cape 1.0000000
+weight 2805 cape 1.0000000
+weight 2806 cape 1.0000000
+weight 2807 cape 1.0000000
+weight 2808 cape 1.0000000
+weight 2809 cape 1.0000000
+weight 2810 cape 1.0000000
+weight 2811 cape 1.0000000
+weight 2812 cape 1.0000000
+weight 2813 cape 1.0000000
+weight 2814 cape 1.0000000
+weight 2815 cape 1.0000000
+weight 2816 cape 1.0000000
+weight 2817 cape 1.0000000
+weight 2818 cape 1.0000000
+weight 2819 cape 1.0000000
+weight 2820 cape 1.0000000
+weight 2821 cape 1.0000000
+weight 2822 cape 1.0000000
+weight 2823 cape 1.0000000
+weight 2824 cape 1.0000000
+weight 2825 cape 1.0000000
+weight 2826 cape 1.0000000
+weight 2827 cape 1.0000000
+weight 2828 cape 1.0000000
+weight 2829 cape 1.0000000
+weight 2830 cape 1.0000000
+weight 2831 cape 1.0000000
+weight 2832 cape 1.0000000
+weight 2833 cape 1.0000000
+weight 2834 cape 1.0000000
+weight 2835 cape 1.0000000
+weight 2836 cape 1.0000000
+weight 2837 cape 1.0000000
+weight 2838 cape 1.0000000
+weight 2839 cape 1.0000000
+weight 2840 cape 1.0000000
+weight 2841 cape 1.0000000
+weight 2842 cape 1.0000000
+weight 2843 cape 1.0000000
+weight 2844 cape 1.0000000
+weight 2845 cape 1.0000000
+weight 2846 cape 1.0000000
+weight 2847 cape 1.0000000
+weight 2848 cape 1.0000000
+weight 2849 cape 1.0000000
+weight 2850 cape 1.0000000
+weight 2851 cape 1.0000000
+weight 2852 cape 1.0000000
+weight 2853 cape 1.0000000
+weight 2854 head 1.0000000
+weight 2855 head 1.0000000
+weight 2856 head 1.0000000
+weight 2857 head 1.0000000
+weight 2858 head 1.0000000
+weight 2859 head 1.0000000
+weight 2860 head 1.0000000
+weight 2861 head 1.0000000
+weight 2862 head 1.0000000
+weight 2863 head 1.0000000
+weight 2864 head 1.0000000
+weight 2865 head 1.0000000
+weight 2866 head 1.0000000
+weight 2867 head 1.0000000
+weight 2868 head 1.0000000
+weight 2869 head 1.0000000
+weight 2870 head 1.0000000
+weight 2871 head 1.0000000
+weight 2872 head 1.0000000
+weight 2873 head 1.0000000
+weight 2874 head 1.0000000
+weight 2875 head 1.0000000
+weight 2876 head 1.0000000
+weight 2877 head 1.0000000
+weight 2878 head 1.0000000
+weight 2879 head 1.0000000
+weight 2880 head 1.0000000
+weight 2881 head 1.0000000
+weight 2882 head 1.0000000
+weight 2883 head 0.8081429 body 0.1918571
+weight 2884 head 1.0000000
+weight 2885 head 1.0000000
+weight 2886 head 1.0000000
+weight 2887 head 1.0000000
+weight 2888 head 1.0000000
+weight 2889 head 1.0000000
+weight 2890 head 1.0000000
+weight 2891 head 1.0000000
+weight 2892 head 1.0000000
+weight 2893 head 1.0000000
+weight 2894 head 1.0000000
+weight 2895 head 1.0000000
+weight 2896 head 1.0000000
+weight 2897 head 1.0000000
+weight 2898 head 1.0000000
+weight 2899 head 1.0000000
+weight 2900 head 1.0000000
+weight 2901 head 1.0000000
+weight 2902 head 1.0000000
+weight 2903 head 1.0000000
+weight 2904 head 1.0000000
+weight 2905 head 0.9247469 body 0.0752531
+weight 2906 head 1.0000000
+weight 2907 head 1.0000000
+weight 2908 head 1.0000000
+weight 2909 head 1.0000000
+weight 2910 head 1.0000000
+weight 2911 head 1.0000000
+weight 2912 head 1.0000000
+weight 2913 head 1.0000000
+weight 2914 head 1.0000000
+weight 2915 head 1.0000000
+weight 2916 head 1.0000000
+weight 2917 head 1.0000000
+weight 2918 head 1.0000000
+weight 2919 head 1.0000000
+weight 2920 head 1.0000000
+weight 2921 head 1.0000000
+weight 2922 head 1.0000000
+weight 2923 head 1.0000000
+weight 2924 head 1.0000000
+weight 2925 head 1.0000000
+weight 2926 head 1.0000000
+weight 2927 head 1.0000000
+weight 2928 head 1.0000000
+weight 2929 head 1.0000000
+weight 2930 head 1.0000000
+weight 2931 head 1.0000000
+weight 2932 head 1.0000000
+weight 2933 head 1.0000000
+weight 2934 head 1.0000000
+weight 2935 head 1.0000000
+weight 2936 head 1.0000000
+weight 2937 head 1.0000000
+weight 2938 head 1.0000000
+weight 2939 head 1.0000000
+weight 2940 head 1.0000000
+weight 2941 head 1.0000000
+weight 2942 head 1.0000000
+weight 2943 head 1.0000000
+weight 2944 head 1.0000000
+weight 2945 head 1.0000000
+weight 2946 head 1.0000000
+weight 2947 head 1.0000000
+weight 2948 head 1.0000000
+weight 2949 head 1.0000000
+weight 2950 head 1.0000000
+weight 2951 head 1.0000000
+weight 2952 head 1.0000000
+weight 2953 head 1.0000000
+weight 2954 head 1.0000000
+weight 2955 head 1.0000000
+weight 2956 head 1.0000000
+weight 2957 head 1.0000000
+weight 2958 head 1.0000000
+weight 2959 head 0.9816948 body 0.0183052
+weight 2960 head 1.0000000
+weight 2961 head 1.0000000
+weight 2962 head 1.0000000
+weight 2963 head 0.7690761 body 0.2309239
+weight 2964 head 0.7149794 body 0.2850206
+weight 2965 head 1.0000000
+weight 2966 head 1.0000000
+weight 2967 head 1.0000000
+weight 2968 head 1.0000000
+weight 2969 head 1.0000000
+weight 2970 head 1.0000000
+weight 2971 head 1.0000000
+weight 2972 head 1.0000000
+weight 2973 head 1.0000000
+weight 2974 head 1.0000000
+weight 2975 head 1.0000000
+weight 2976 head 1.0000000
+weight 2977 head 1.0000000
+weight 2978 head 1.0000000
+weight 2979 head 1.0000000
+weight 2980 head 1.0000000
+weight 2981 head 1.0000000
+weight 2982 head 1.0000000
+weight 2983 head 1.0000000
+weight 2984 head 1.0000000
+weight 2985 head 1.0000000
+weight 2986 head 1.0000000
+weight 2987 head 1.0000000
+weight 2988 head 1.0000000
+weight 2989 head 0.8044302 body 0.1955698
+weight 2990 head 0.7144663 body 0.2855337
+weight 2991 head 1.0000000
+weight 2992 head 1.0000000
+weight 2993 head 1.0000000
+weight 2994 head 1.0000000
+weight 2995 head 1.0000000
+weight 2996 head 1.0000000
+weight 2997 head 1.0000000
+weight 2998 head 1.0000000
+weight 2999 head 1.0000000
+weight 3000 head 1.0000000
+weight 3001 head 1.0000000
+weight 3002 head 1.0000000
+weight 3003 head 1.0000000
+weight 3004 head 1.0000000
+weight 3005 head 1.0000000
+weight 3006 head 1.0000000
+weight 3007 head 1.0000000
+weight 3008 head 1.0000000
+weight 3009 head 1.0000000
+weight 3010 head 1.0000000
+weight 3011 head 1.0000000
+weight 3012 head 1.0000000
+weight 3013 head 1.0000000
+weight 3014 head 1.0000000
+weight 3015 head 1.0000000
+weight 3016 head 1.0000000
+weight 3017 head 1.0000000
+weight 3018 head 1.0000000
+weight 3019 head 1.0000000
+weight 3020 head 1.0000000
+weight 3021 head 1.0000000
+weight 3022 head 1.0000000
+weight 3023 head 1.0000000
+weight 3024 head 1.0000000
+weight 3025 head 1.0000000
+weight 3026 head 1.0000000
+weight 3027 head 1.0000000
+weight 3028 head 1.0000000
+weight 3029 head 1.0000000
+weight 3030 head 1.0000000
+weight 3031 head 1.0000000
+weight 3032 head 1.0000000
+weight 3033 head 1.0000000
+weight 3034 head 1.0000000
+weight 3035 head 1.0000000
+weight 3036 head 1.0000000
+weight 3037 head 1.0000000
+weight 3038 head 1.0000000
+weight 3039 head 1.0000000
+weight 3040 head 1.0000000
+weight 3041 head 1.0000000
+weight 3042 head 1.0000000
+weight 3043 head 1.0000000
+weight 3044 head 1.0000000

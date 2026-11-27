@@ -1,0 +1,80 @@
+{
+  "date": "2026-11-27",
+  "build": "Windows x64 Release",
+  "ctest": "13/13 passed",
+  "renderer": "3.3.0 Core Profile Context 25.10.30.13.251202 / AMD Radeon(TM) 610M",
+  "resolution": [
+    1280,
+    800
+  ],
+  "benchmark_arguments": [
+    "--benchmark",
+    "--mode",
+    "chase",
+    "--view",
+    "follow",
+    "--seconds",
+    "4",
+    "--size",
+    "1280x800",
+    "--depth",
+    "3",
+    "--rabbit-seed",
+    "2026",
+    "--path",
+    "--nav"
+  ],
+  "vsync": false,
+  "gpu_finish": true,
+  "warmup_frames_per_run": 15,
+  "runs": [
+    {
+      "model": "obj",
+      "repeat": 1,
+      "frames": 180,
+      "median_ms": 6.8799,
+      "p95_ms": 8.2756,
+      "triangles": 2872
+    },
+    {
+      "model": "batman",
+      "repeat": 1,
+      "frames": 180,
+      "median_ms": 7.4525,
+      "p95_ms": 9.8188,
+      "triangles": 5822
+    },
+    {
+      "model": "batman",
+      "repeat": 2,
+      "frames": 180,
+      "median_ms": 7.2806,
+      "p95_ms": 9.8975,
+      "triangles": 5822
+    },
+    {
+      "model": "obj",
+      "repeat": 2,
+      "frames": 180,
+      "median_ms": 7.7669,
+      "p95_ms": 9.1629,
+      "triangles": 2872
+    }
+  ],
+  "summary": {
+    "obj": {
+      "median_of_medians_ms": 7.3233999999999995,
+      "median_of_p95_ms": 8.71925
+    },
+    "batman": {
+      "median_of_medians_ms": 7.36655,
+      "median_of_p95_ms": 9.85815
+    }
+  },
+  "sha256": {
+    "run/ForestPatrol/forest_lab.exe": "57db0ca6b5d9488882c46fe221aa0d5f6eee7ae29572671ae86278ad0d879acf",
+    "forest_lab/assets/batman.obj": "6d5b64652d1b1025dc31470816bd985ad8a890d0220c88bf11fb2506d5a3050f",
+    "forest_lab/assets/batman.mtl": "64168e495c4f457b32156f4f005c638f208129ee67fe446a98b8d3ac93ed398f",
+    "forest_lab/assets/batman.rig": "4990701cd31caca628c99bac28035de5f71092ffb24c21492adcf1875f57621e"
+  }
+}

@@ -1,14 +1,39 @@
-Batman low-poly fan mesh for Forest Patrol
+Low poly batman from THE BATMAN - Forest Patrol adaptation
 
-Geometry origin: locally authored by this project's create_batman.py.
-No third-party model, game asset, image texture or downloaded mesh is included.
-The script (Python standard library only) reproduces batman.obj and batman.mtl.
-Batman is a DC character; this is an unofficial fan representation for the
-computer graphics coursework, not an official or licensed DC model.
+Model and cape: CVRxEarth
+https://sketchfab.com/CVRxEarth
+https://sketchfab.com/3d-models/low-poly-batman-from-the-batman-120c2cf9ebe44150a312e7fd793883b8
 
-Geometry: 1,385 OBJ vertex records; 2,532 triangles; 11 rigid groups.
-Materials: 11 solid diffuse colors; no external image textures.
-Coordinates: +Y up, +Z forward, feet on y=0; same shoulder/hip/knee/ankle
-pivots as the original robot. The optional cape pivots at (0, 1.45, -0.20).
-The runtime keeps parsed meshes resident and reuses the actor staging buffer.
-The OBJ importer rejects models exceeding 6,000 triangles.
+Original model credited by CVRxEarth: Immfs.1998
+https://sketchfab.com/3d-models/the-batman-40b3ef186877492e80ae5a959613ab71
+
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Source listing and license verified 2026-11-27 through Sketchfab's model API.
+Keep these credits, source links, license and modification notice with copies.
+Batman is a DC character. This is an unofficial fan model for coursework;
+the asset license does not imply endorsement by the authors or DC.
+
+Source: the user's original download, low-poly-batman-from-the-batman.zip.
+Archive SHA256: f5fc60fc3176810c007e72a22f889ce9b86df11959c52da35adabcd19edc4cc2
+Batman2022.blend SHA256: c238aa3ae96a32a63a117eebc202f852ae8c76fe07f8a1dae029c18bd0b53487
+The unchanged blend and 32x32 palette are retained in assets/source/ in Git.
+
+Modifications by the Forest Patrol project:
+- Reduced the original 11,076 triangles to 5,822 (3,044 OBJ positions).
+- Preserved the full 332-triangle face, simplified armor, eye spheres, belt
+  and cape, and removed editor-only rig control shapes from the export.
+- Retargeted the rest pose to lowered arms and vertical legs; shortened the
+  cape hem to clear the ground. Converted axes to +Y up and +Z forward.
+- Mapped the source rig weights to 11 runtime joints, keeping up to four
+  normalized weights per position (1,010 positions use blended weights).
+- Converted the palette/material colors into 10 diffuse MTL colors, so the
+  runtime requires no additional texture load or draw call.
+
+Rebuild with Blender 5.3.0:
+  blender --background --factory-startup --python import_batman.py
+Outputs: batman.obj, batman.mtl, batman.rig and batman-import.json.
+The importer reads rest geometry with downloaded scripts disabled. The .rig
+stores model-specific pivots and skin weights; it must accompany the OBJ.
+At runtime the meshes remain resident and the actor staging buffer is reused.
+The loader enforces a 6,000-triangle maximum and validates all rig weights.
