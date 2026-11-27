@@ -8,6 +8,7 @@
 #include "lens_controls.hpp"
 #include "render.hpp"
 #include "robot.hpp"
+#include "prediction_line.hpp"
 #include "tree_fade.hpp"
 #include "daylight.hpp"
 #include <GLFW/glfw3.h>
@@ -304,32 +305,8 @@ class App {
         if(!tip.vertices.empty()){rabbitTip_.upload(tip,GL_STREAM_DRAW);renderer_.draw(rabbitTip_,1);}
         const int first=forecast_.update(motion_);
         const auto& samplesAhead=forecast_.saved().points;
-        Vec3 from=motion_.rabbit.position;
-        Mesh dashes;double arc=0;
-        constexpr double period=.84,ink=.51;
-        std::vector<Vec3> predicted;
-        predicted.reserve(RabbitPrediction::horizon);
-        for(int i=1;i<=RabbitPrediction::horizon;++i){
-            Vec3 to=samplesAhead[first+i],delta=to-from;
-            bool revisits=false;
-            if(predicted.size()>18){
-                for(std::size_t k=0;k+8<predicted.size();++k)
-                    if(gap(to,predicted[k])<.80f){revisits=true;break;}
-            }
-            if(revisits)break;
-            const double len=gap(from,to);
-            if(len>0){
-                // Intersect this physics segment with the painted arc intervals.
-                // This keeps each dash the same length even while accelerating.
-                for(double start=std::floor(arc/period)*period;start<arc+len;start+=period){
-                    double lo=std::max(arc,start),hi=std::min(arc+len,start+ink);
-                    if(hi>lo)ribbon(dashes,from+delta*float((lo-arc)/len),from+delta*float((hi-arc)/len),.085f,.105f,predictionInk);
-                }
-                arc+=len;
-            }
-            predicted.push_back(to);
-            from=to;
-        }
+        const auto dashes=predictionLine(motion_.rabbit.position,samplesAhead.data()+first+1,
+                                         RabbitPrediction::horizon,predictionInk);
         if(!dashes.vertices.empty()){predictionLine_.upload(dashes,GL_STREAM_DRAW);renderer_.draw(predictionLine_,1);}
     }
     void drawNavigation(){

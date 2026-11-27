@@ -20,6 +20,8 @@ target_link_libraries(forest_rabbit_orbit_tests PRIVATE forest_motion)
 add_test(NAME forest_rabbit_orbit COMMAND forest_rabbit_orbit_tests)
 
 if(BUILD_TESTING)
+    add_executable(forest_prediction_line_tests prediction_line_tests.cpp)
+    add_test(NAME forest_prediction_line COMMAND forest_prediction_line_tests)
     add_executable(forest_model_tests model_tests.cpp robot.cpp)
     target_compile_options(forest_model_tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
     add_test(NAME forest_models COMMAND forest_model_tests "${CMAKE_CURRENT_SOURCE_DIR}/assets")
