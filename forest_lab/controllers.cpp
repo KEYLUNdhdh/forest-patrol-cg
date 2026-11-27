@@ -45,10 +45,10 @@ Vec3 RabbitController::step(float dt,Vec3 at,Vec3 robot,const CollisionWorld& so
     Vec3 desired=dir(heading+omega*dt);
     // Small angular change per simulation step, not a fresh heading every frame.
     desired+=normalize(meadow)*(dt*std::clamp((length(meadow)-9)*.028f,0.f,1.7f));
-    // Automatic pursuit gives the rabbit a longer escape, while remaining
-    // below the robot's 4.1 pace at equal user speed settings.
+    // Start running as soon as pursuit is enabled, at every distance and
+    // through the alert/recovery phases. Proximity still controls steering.
     const float fleePace=pursued?3.45f:2.75f;
-    float pace=state==RabbitState::Alert?0.f:state==RabbitState::Flee?fleePace:1.12f;
+    float pace=pursued||state==RabbitState::Flee?fleePace:state==RabbitState::Alert?0.f:1.12f;
     if(state==RabbitState::Flee){
         // Escape must dominate the old heading. Blending a large amount of
         // tangential inertia made the rabbit orbit a nearby robot instead of

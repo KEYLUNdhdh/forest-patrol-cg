@@ -41,6 +41,19 @@ void matchesDuringPursuit(){
     }
     check(travelled>12,"automatic pursuit prediction used the ordinary flee pace");
 }
+void immediatePursuitForecast(){
+    WorldMap map;map.instances.clear();map.robotSpawn=point(15,-35);map.rabbitSpawn=point(15,0);
+    CollisionWorld solid(map);Motion m(map,solid,41);m.bunny.heading=0;
+    RabbitForecast view;view.update(m);
+    m.setMode(Mode::Chase);
+    check(view.update(m)==0,"mode entry did not refresh the paused forecast");
+    float travel=0;
+    for(int i=1;i<=RabbitPrediction::horizon;++i)travel+=gap(view.saved().points[i-1],view.saved().points[i]);
+    check(travel>12,"distant chase forecast still uses ordinary wandering speed");
+    check(m.bunny.state==RabbitState::Wander&&m.bunny.speed==0,"prediction changed the live rabbit");
+    m.update(dt,{});
+    check(m.bunny.speed>0&&gap(m.rabbit.position,view.saved().points[1])<.001f,"first chase step differs from its forecast");
+}
 void passiveAndGuided(){
     WorldMap map;CollisionWorld solids(map);Motion live(map,solids,77),control(map,solids,77);
     RabbitForecast view;
@@ -95,6 +108,6 @@ void blockedForecast(){
     check(wouldHit&&gap(detour.points[480],straight.points[480])>.5f,"obstacle did not influence forecast");
 }
 }
-int main(){try{matchesWhenInputsMatch(false);matchesWhenInputsMatch(true);matchesDuringPursuit();passiveAndGuided();blockedForecast();
+int main(){try{matchesWhenInputsMatch(false);matchesWhenInputsMatch(true);matchesDuringPursuit();immediatePursuitForecast();passiveAndGuided();blockedForecast();
     std::cout<<"PASS: future samples, collisions, RNG isolation, cadence and farm guide\n";
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

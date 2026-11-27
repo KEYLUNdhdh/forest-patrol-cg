@@ -7,8 +7,8 @@ namespace {
 void check(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 constexpr float dt=1.f/120;
 
-// Keep the two subjects far apart: a real flight response to a faster robot
-// must not be mistaken for a change to the rabbit's own speed setting.
+// Keep the subjects far apart to avoid capture while measuring each live
+// speed setting. Automatic pursuit must keep the rabbit running at any range.
 void changeSpeed(const WorldMap& map,const CollisionWorld& solids,Mode mode){
     Motion m(map,solids);
     m.rabbit.position=WorldMap::ground(point(38,20));
@@ -33,6 +33,30 @@ void changeSpeed(const WorldMap& map,const CollisionWorld& solids,Mode mode){
     m.adjustSpeed(Mover::Robot,100);m.adjustSpeed(Mover::Rabbit,-100);
     check(m.speedFactor(Mover::Robot)==2&&m.speedFactor(Mover::Rabbit)==.25f,"speed limit");
     m.reset();check(m.speedFactor(Mover::Robot)==1&&m.speedFactor(Mover::Rabbit)==1,"reset defaults");
+}
+void immediateChaseEscape(){
+    for(auto initial:{RabbitState::Wander,RabbitState::Alert,RabbitState::Recover}){
+        for(float separation:{4.f,12.f,40.f}){
+            WorldMap map;map.instances.clear();map.robotSpawn=point(15,-separation);map.rabbitSpawn=point(15,0);
+            CollisionWorld solid(map);Motion m(map,solid,41);
+            m.bunny.state=initial;m.bunny.heading=0;
+            m.bunny.speed=initial==RabbitState::Alert?0.f:1.12f;
+            m.adjustSpeed(Mover::Robot,-3);
+            const float previousSpeed=m.bunny.speed;const auto previousPosition=m.rabbit.position;
+            m.setMode(Mode::Chase);m.update(dt,{});
+            check(m.bunny.speed>previousSpeed&&m.bunny.speed-previousSpeed<=5*dt+.0001f,"immediate chase did not accelerate smoothly");
+            check(gap(previousPosition,m.rabbit.position)>0,"rabbit did not start moving on the first chase tick");
+            for(int i=1;i<240;++i){
+                m.update(dt,{});
+                if(i>=90)check(m.bunny.speed>3.4f,"chase rabbit slowed down outside its proximity radius");
+            }
+            check(gap(m.robot.position,m.rabbit.position)>7.5f&&m.bunny.speed>3.4f,"far chase did not sustain the running pace");
+            check(m.speedFactor(Mover::Rabbit)==1,"immediate chase changed the user's speed multiplier");
+            m.setMode(Mode::Manual);
+            for(int i=0;i<120;++i)m.update(dt,{});
+            check(m.bunny.state!=RabbitState::Flee&&std::abs(m.bunny.speed-1.12f)<.001f,"leaving chase did not restore normal distant behaviour");
+        }
+    }
 }
 void chaseEscapePace(){
     WorldMap map;map.instances.clear();map.robotSpawn=point(-4,0);map.rabbitSpawn={};
@@ -88,6 +112,6 @@ void checkTrail(const WorldMap& map,const CollisionWorld& solid){
 int main(){try{
     WorldMap map;map.instances.clear();CollisionWorld solids(map);
     for(auto mode:{Mode::Manual,Mode::Patrol,Mode::Chase})changeSpeed(map,solids,mode);
-    chaseEscapePace();checkTrail(map,solids);
+    immediateChaseEscape();chaseEscapePace();checkTrail(map,solids);
     std::cout<<"PASS: two routes, independent live speeds and smooth pursuit escape boost\n";
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
