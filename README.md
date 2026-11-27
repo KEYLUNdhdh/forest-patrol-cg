@@ -2,6 +2,8 @@
 
 课程综合实验「森林巡检」的构建、操作和验收见 [forest_lab/README.md](forest_lab/README.md)。构建后统一从 `run/ForestPatrol` 运行，日常不生成版本目录或压缩包。下面是早期 OpenGL 环境示例。
 
+本地任务资料统一保存在 `project_materials/`：`outputs/` 存放实验报告、截图和演示视频，`work/` 保留生成脚本、验证记录及转换工具；这些生成资料与工具缓存不纳入 Git。`outputs/ForestPatrol` 是指向 `run/ForestPatrol` 的目录链接，程序仍只维护一个运行目录。迁移核对记录见 `project_materials/migration-manifest.json`。
+
 本项目使用 MinGW-w64、CMake、GLFW 3.4 和 GLAD（OpenGL 3.3 Core）。
 
 ## 编译

@@ -1,3 +1,5 @@
 build/
 build_*/
 run/
+# Local reports, captured media, conversion tools and task working files.
+/project_materials/
