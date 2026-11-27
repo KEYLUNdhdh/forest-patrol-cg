@@ -6,7 +6,7 @@
 
 ## 开始体验
 
-解压 Windows x64 运行包，双击 **forest_lab.exe** 进入普通场景，双击 **Batman-Patrol.cmd** 直接使用蝙蝠侠，双击 **Batman-Chase.cmd** 直接开始蝙蝠侠追兔（同时显示兔子预测虚线与追赶导航），或双击 **Farm-Patrol.cmd** 进入农舍演示。需要支持 OpenGL 3.3 Core 的驱动；保留同目录的 DLL 和 assets 文件夹。程序内也可点右上角「操作菜单 → 农舍追赶演示」。
+构建后打开仓库内固定的 **run/ForestPatrol** 目录，双击 **forest_lab.exe** 进入普通场景，双击 **Batman-Patrol.cmd** 直接使用蝙蝠侠，双击 **Batman-Chase.cmd** 直接开始蝙蝠侠追兔（同时显示兔子预测虚线与追赶导航），或双击 **Farm-Patrol.cmd** 进入农舍演示。需要支持 OpenGL 3.3 Core 的驱动；保留同目录的 DLL 和 assets 文件夹。程序内也可点右上角「操作菜单 → 农舍追赶演示」。
 
 **农舍演示：** 先按 **7** 观察两点的位置，机器人沿道路进院巡检，兔子在南栏外等待。抵达巡检点后自动开始追赶；按 **6** 可以看机器人转身经东门出院，按 **1** 可以从机器人肩后观察兔子。机器人离路进入草甸并在无遮挡时捕获。演示和手动按 C 使用同一套导航、碰撞和捕获规则。按 **R** 回到普通场景；此时兔子不再使用演示引导。
 
@@ -62,12 +62,13 @@ OBJ 在启动时读取并保留，三套模型切换时不再读盘；角色顶�
 
 在仓库根目录使用 VS 2022 Build Tools、Windows SDK 和 CMake。GLFW、GLAD 已包含在仓库中。
 
+日常只维护 `run/ForestPatrol` 一个运行目录。每次构建直接更新其中的 EXE、模型、DLL、说明及启动脚本；不再创建版本目录或压缩包。`build_forest` 保留编译中间文件和测试程序，运行目录不纳入 Git。
+
 ```powershell
 cmake -S . -B build_forest -G "Visual Studio 17 2022" -A x64
 cmake --build build_forest --config Release --parallel
 ctest --test-dir build_forest -C Release --output-on-failure
-cmake --install build_forest --config Release --component Countryside --prefix build_forest/delivery/ForestPatrol-V1
-.\build_forest\delivery\ForestPatrol-V1\forest_lab.exe --farm-run --obj
+.\run\ForestPatrol\forest_lab.exe --farm-run --obj
 ```
 
 验收覆盖道路端点与弧长、碰撞与带宽度的寻路、完整巡逻、30/120 FPS 的模拟一致性、农舍固定追赶、跨块树影、镜头、透明物体混合及 OpenGL 截图。固定场景断言逐项检查经东门、离路、到草甸、无遮挡捕获；普通随机行为没有固定捕获时限。
@@ -77,12 +78,12 @@ cmake --install build_forest --config Release --component Countryside --prefix b
 [农舍绕行实拍](docs/chase-navigation.jpg)：同时开启 B、Y 和 V，可对照兔子的历史与预测、机器人的巡逻计划和实际导航。普通启动时 V 关闭，菜单或双击脚本启动农舍演示时自动开启。复现图中时刻：
 
 ```powershell
-& .\build_forest\forest_lab\Release\forest_lab.exe --farm-run --seconds 25 --nav --path --patrol-route --free-pose -7 19 -11 -23 1 -21 --size 1280x720 --capture navigation.ppm
+& .\run\ForestPatrol\forest_lab.exe --farm-run --seconds 25 --nav --path --patrol-route --free-pose -7 19 -11 -23 1 -21 --size 1280x720 --capture navigation.ppm
 ctest --test-dir build_forest -C Release -R forest_free_chase -V
 ```
 
 ```powershell
-$viewer = ".\build_forest\forest_lab\Release\forest_lab.exe"
+$viewer = ".\run\ForestPatrol\forest_lab.exe"
 & $viewer --farm-run --stats        # 现场打印帧耗时、位置、行为、规划次数/原因等
 & $viewer --farm-run --view follow --seconds 24 --size 1260x540 --capture farm.ppm
 & $viewer --benchmark --farm-run --view follow --seconds 24 --size 1280x720  # 实际渲染 180 帧

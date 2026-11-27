@@ -1,18 +1,38 @@
 add_library(forest_motion STATIC motion.cpp controllers.cpp world.cpp collision.cpp navigator.cpp)
 target_compile_options(forest_motion PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
 add_executable(forest_lab main.cpp render.cpp forest.cpp buildings.cpp ground_atlas.cpp robot.cpp composition.cpp tree_fade.cpp)
+# Keep one runnable application directory, including with multi-config generators.
+set(forest_runtime_dir "${PROJECT_SOURCE_DIR}/run/ForestPatrol")
+set_target_properties(forest_lab PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${forest_runtime_dir}")
+foreach(config DEBUG RELEASE RELWITHDEBINFO MINSIZEREL)
+    set_target_properties(forest_lab PROPERTIES "RUNTIME_OUTPUT_DIRECTORY_${config}" "${forest_runtime_dir}")
+endforeach()
+
 target_compile_features(forest_lab PRIVATE cxx_std_17)
 target_compile_definitions(forest_lab PRIVATE GLFW_INCLUDE_NONE NOMINMAX)
 target_link_libraries(forest_lab PRIVATE forest_motion glad glfw opengl32 gdi32)
 target_compile_options(forest_lab PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
 add_custom_target(forest_assets
-    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:forest_lab>/assets"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:forest_lab>/assets" "$<TARGET_FILE_DIR:forest_lab>/docs"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/robot.obj"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/robot.mtl"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/batman.obj"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/batman.mtl"
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/batman-source.txt"
         "$<TARGET_FILE_DIR:forest_lab>/assets"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/README.md"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Farm-Patrol.cmd"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Batman-Patrol.cmd"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Batman-Chase.cmd"
+        "$<TARGET_FILE_DIR:forest_lab>"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs/countryside-v1.jpg"
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs/dual-paths.jpg"
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs/chase-navigation.jpg"
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs/batman.jpg"
+        "$<TARGET_FILE_DIR:forest_lab>/docs"
     VERBATIM)
 add_dependencies(forest_lab forest_assets)
 add_executable(forest_rabbit_orbit_tests rabbit_orbit_tests.cpp)
@@ -68,5 +88,10 @@ install(FILES docs/countryside-v1.jpg docs/dual-paths.jpg docs/chase-navigation.
 if(MSVC)
     set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
     include(InstallRequiredSystemLibraries)
+    if(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS)
+        add_custom_command(TARGET forest_assets POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS} "$<TARGET_FILE_DIR:forest_lab>"
+            VERBATIM)
+    endif()
     install(FILES ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS} DESTINATION . COMPONENT Countryside)
 endif()
