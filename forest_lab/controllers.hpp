@@ -3,16 +3,24 @@
 #include <random>
 namespace fl {
 enum class RabbitState { Wander, Alert, Flee, Recover, Caught };
+float sampleBcrwHeading(float previousHeading, float biasHeading, float persistence,
+                        float concentration, std::mt19937& rng);
 struct RabbitController {
     std::mt19937 rng;
     RabbitState state=RabbitState::Wander;
-    float heading=0,omega=0,intent=0,noiseTime=0,stateTime=0,speed=0;
+    float heading=0,sampledHeading=0,noiseTime=0,stateTime=0,speed=0;
     float turnAccum=0,turnClock=0;
     Vec3 turnOrigin{};
     bool turnOriginReady=false;
     Vec3 lastAt{},orbitOrigin{};
     float orbitTravel=0,orbitClock=0;
     bool positionReady=false;
+    Vec3 fleeAnchor{};
+    bool fleeAnchorReady=false;
+    Vec3 waypoint{};
+    float waypointDistance=0,waypointCheck=0,waypointStall=0;
+    RabbitState waypointState=RabbitState::Wander;
+    bool waypointReady=false,waypointGuided=false,waypointPursued=false,waypointEscaping=false;
     void reset(unsigned seed);
     Vec3 step(float dt,Vec3 at,Vec3 robot,const CollisionWorld&,bool guided,Vec3 guide,float speedFactor=1.f,bool pursued=false);
 };
