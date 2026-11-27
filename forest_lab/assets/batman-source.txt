@@ -1,0 +1,14 @@
+Batman low-poly fan mesh for Forest Patrol
+
+Geometry origin: locally authored by this project's create_batman.py.
+No third-party model, game asset, image texture or downloaded mesh is included.
+The script (Python standard library only) reproduces batman.obj and batman.mtl.
+Batman is a DC character; this is an unofficial fan representation for the
+computer graphics coursework, not an official or licensed DC model.
+
+Geometry: 1,385 OBJ vertex records; 2,532 triangles; 11 rigid groups.
+Materials: 11 solid diffuse colors; no external image textures.
+Coordinates: +Y up, +Z forward, feet on y=0; same shoulder/hip/knee/ankle
+pivots as the original robot. The optional cape pivots at (0, 1.45, -0.20).
+The runtime keeps parsed meshes resident and reuses the actor staging buffer.
+The OBJ importer rejects models exceeding 6,000 triangles.

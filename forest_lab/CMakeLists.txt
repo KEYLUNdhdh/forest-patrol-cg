@@ -10,6 +10,8 @@ add_custom_target(forest_assets
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/robot.obj"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/robot.mtl"
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/batman.obj"
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/batman.mtl"
         "$<TARGET_FILE_DIR:forest_lab>/assets"
     VERBATIM)
 add_dependencies(forest_lab forest_assets)
@@ -18,6 +20,12 @@ target_link_libraries(forest_rabbit_orbit_tests PRIVATE forest_motion)
 add_test(NAME forest_rabbit_orbit COMMAND forest_rabbit_orbit_tests)
 
 if(BUILD_TESTING)
+    add_executable(forest_model_tests model_tests.cpp robot.cpp)
+    target_compile_options(forest_model_tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
+    add_test(NAME forest_models COMMAND forest_model_tests "${CMAKE_CURRENT_SOURCE_DIR}/assets")
+    add_test(NAME forest_batman_render COMMAND forest_lab --model batman --mode patrol --seconds 2
+        --view front --arm --size 640x480 --rabbit-seed 2026
+        --capture "${CMAKE_CURRENT_BINARY_DIR}/batman_check.ppm")
     add_executable(forest_prediction_tests prediction_tests.cpp)
     target_link_libraries(forest_prediction_tests PRIVATE forest_motion)
     add_test(NAME forest_prediction COMMAND forest_prediction_tests)
@@ -50,9 +58,11 @@ endif()
 
 # Portable Windows classroom bundle, independent of the caller's working directory.
 install(TARGETS forest_lab RUNTIME DESTINATION . COMPONENT Countryside)
-install(FILES assets/robot.obj assets/robot.mtl DESTINATION assets COMPONENT Countryside)
-install(FILES README.md Farm-Patrol.cmd DESTINATION . COMPONENT Countryside)
-install(FILES docs/countryside-v1.jpg docs/dual-paths.jpg docs/chase-navigation.jpg DESTINATION docs COMPONENT Countryside)
+install(FILES assets/robot.obj assets/robot.mtl assets/batman.obj assets/batman.mtl
+    assets/batman-source.txt DESTINATION assets COMPONENT Countryside)
+install(FILES README.md Farm-Patrol.cmd Batman-Patrol.cmd DESTINATION . COMPONENT Countryside)
+install(FILES docs/countryside-v1.jpg docs/dual-paths.jpg docs/chase-navigation.jpg docs/batman.jpg
+    DESTINATION docs COMPONENT Countryside)
 if(MSVC)
     set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
     include(InstallRequiredSystemLibraries)

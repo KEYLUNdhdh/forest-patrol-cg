@@ -33,7 +33,8 @@ constexpr const wchar_t* viewNames[]={L"人物越肩 · 追踪兔子",L"正交�
 struct Options {
     int width=1200,height=750,depth=3;
     float seconds=0, arm=0;
-    bool obj=false,path=false,menu=false,hud=true,light=true,texture=true,showcase=false,showcaseLong=false;
+    CharacterModel model=CharacterModel::Block;
+    bool path=false,menu=false,hud=true,light=true,texture=true,showcase=false,showcaseLong=false;
     Mode mode=Mode::Patrol;
     View view=View::Rabbit;
     std::optional<float> orbitDegrees;
@@ -52,6 +53,7 @@ void help() {
              <<"  --time day|night|dusk  (dusk starts the same live day-to-night transition)\n"
              <<"  --seconds N  --depth 1..4  --obj  --path (rabbit history + forecast)  --patrol-route  --menu  --arm\n"
              <<"  --no-hud  --no-light  --no-texture  --asset MODEL.obj\n"
+             <<"  --model block|obj|batman  (O cycles available models; --obj / --batman are aliases)\n"
              <<"  --orbit-deg N       initial right-drag bearing for scene or follow\n"
              <<"  --opaque-reference  capture the same frame without fading (requires --capture)\n"
              <<"  --benchmark         time 180 real OpenGL frames after --seconds of simulation\n"
@@ -108,7 +110,15 @@ Options args(int argc,char** argv) {
             const auto s=take();
             if(s=="manual")o.mode=Mode::Manual;else if(s=="patrol")o.mode=Mode::Patrol;
             else if(s=="chase")o.mode=Mode::Chase;else throw std::runtime_error("Unknown mode: "+s);
-        } else if(key=="--obj")o.obj=true;
+        } else if(key=="--obj")o.model=CharacterModel::Obj;
+        else if(key=="--batman")o.model=CharacterModel::Batman;
+        else if(key=="--model") {
+            const auto name=take();
+            if(name=="block")o.model=CharacterModel::Block;
+            else if(name=="obj")o.model=CharacterModel::Obj;
+            else if(name=="batman")o.model=CharacterModel::Batman;
+            else throw std::runtime_error("Unknown model: "+name+" (expected block, obj or batman)");
+        }
         else if(key=="--path")o.path=true;
         else if(key=="--patrol-route")o.patrolRoute=true;
         else if(key=="--menu")o.menu=true;
@@ -193,11 +203,13 @@ class App {
     Buffer navPath_;
     static constexpr Color navInk{1.f,.84f,.13f};
     static constexpr Color patrolInk{.13f,.94f,.93f},rabbitInk{.87f,.23f,.55f},predictionInk{.96f,.47f,.70f};
-    Robot robot_;
+    Robot robot_,batman_;
+    Mesh actorMesh_;
     LensControls lens_;
     Daylight daylight_;
     int depth_;
-    bool obj_,path_,menu_,hudVisible_,light_,texture_,paused_=false,loaded_=false;
+    CharacterModel model_;
+    bool path_,menu_,hudVisible_,light_,texture_,paused_=false,objLoaded_=false,batmanLoaded_=false;
     bool dragging_=false;
     double mouseX_=0,mouseY_=0;
     Composition composition_;
@@ -371,7 +383,7 @@ class App {
                 {L"追赶兔子",Chase,motion_.mode==Mode::Chase},{L"机器人速度",RobotSpeedRow},{L"兔子速度",RabbitSpeedRow},
                 {L"兔子足迹与预测  [B]",Path,path_},{L"机器人巡逻路线  [Y]",PatrolRoute,patrolRouteVisible_},
                 {L"追赶导航  [V]",Nav,navVisible_},{L"贝塞尔控制多边形  [G]",Guides,guidesVisible_},
-                {L"切换机器人模型",Skin,obj_},{L"抬起右臂",Wave,arm_!=0},
+                {L"切换角色模型  [O]",Skin,model_!=CharacterModel::Block},{L"抬起右臂",Wave,arm_!=0},
                 {L"人物越肩追兔  [1]",RabbitView,lens_.view==View::Rabbit},{L"正视 / 侧视 / 顶视",Front,lens_.view>=View::Front&&lens_.view<=View::Top},
                 {L"自由相机",Free,lens_.view==View::Free},{L"偏肩跟随镜头  [6]",Follow,lens_.view==View::Follow},
                 {L"上帝视角  [7]",Overview,lens_.view==View::Overview},
@@ -385,7 +397,7 @@ class App {
         case Manual:motion_.setMode(Mode::Manual);break;
         case Patrol:turn_=0;motion_.setMode(Mode::Patrol);paused_=false;break;
         case Chase:turn_=0;motion_.setMode(Mode::Chase);paused_=false;break;
-        case Skin:if(loaded_) obj_=!obj_;break;
+        case Skin:model_=nextModel(model_,objLoaded_,batmanLoaded_);break;
         case Wave:arm_=arm_==0?.95f:0;break;
         case Path:path_=!path_;forecast_.invalidate();break;
         case PatrolRoute:patrolRouteVisible_=!patrolRouteVisible_;break;
@@ -462,7 +474,8 @@ class App {
         renderer_.label(m,pad+15*s,pad+9*s,12.f*s,green,std::wstring(L"计算机图形学实验  /  ")+timeLabel);
         renderer_.label(m,pad+15*s,pad+22*s,24.f*s,paper,L"乡野森林巡检");
         const auto state=std::wstring(motion_.mode==Mode::Chase?L"追赶 / ":
-             motion_.mode==Mode::Patrol?L"巡逻 / ":L"手动 / ")+(obj_?L"OBJ 模型":L"方块模型");
+             motion_.mode==Mode::Patrol?L"巡逻 / ":L"手动 / ")+
+             (model_==CharacterModel::Batman?L"蝙蝠侠":model_==CharacterModel::Obj?L"OBJ 机器人":L"方块机器人");
         renderer_.label(m,pad+15*s,pad+52*s,14.f*s,sub,state);
         const wchar_t* status=viewNames[static_cast<int>(lens_.view)];
         if(paused_)status=L"已暂停";
@@ -582,20 +595,27 @@ class App {
         }
     }
 public:
-    App(GLFWwindow* window,const Options& o,const fs::path& path):w_(window),motion_(world_,solids_,o.rabbitSeed),lens_(o.view),daylight_(o.night),depth_(o.depth),
-        obj_(o.obj),path_(o.path),menu_(o.menu),hudVisible_(o.hud),light_(o.light),texture_(o.texture),arm_(o.arm) {
+    App(GLFWwindow* window,const Options& o,const fs::path& path,const fs::path& batmanPath):w_(window),motion_(world_,solids_,o.rabbitSeed),lens_(o.view),daylight_(o.night),depth_(o.depth),
+        model_(o.model),path_(o.path),menu_(o.menu),hudVisible_(o.hud),light_(o.light),texture_(o.texture),arm_(o.arm) {
         std::string error;
         navVisible_=o.nav;patrolRouteVisible_=o.patrolRoute;
         if(o.freePose){
             freePos_=(*o.freePose)[0];Vec3 look=normalize((*o.freePose)[1]-freePos_);
             freeYaw_=std::atan2(look.x,look.z);freePitch_=std::clamp(std::asin(look.y),-1.44f,1.44f);
         }
-        loaded_=robot_.load(path,error);
-        if(!loaded_) {
-            if(o.obj||!o.asset.empty()) throw std::runtime_error("Could not load robot OBJ: "+error);
-            assetNotice_=L"未找到 OBJ，将显示方块模型";
+        objLoaded_=robot_.load(path,error);
+        if(!objLoaded_) {
+            if(o.model==CharacterModel::Obj||!o.asset.empty()) throw std::runtime_error("Could not load robot OBJ: "+error);
+            assetNotice_=L"OBJ 机器人不可用";
             std::cerr<<"OBJ unavailable; block robot remains active: "<<error<<'\n';
-        } else std::cerr<<"Robot OBJ loaded: "<<path<<'\n';
+        } else std::cerr<<"Robot OBJ loaded: "<<path<<" ("<<robot_.triangleCount()<<" triangles)\n";
+        batmanLoaded_=batman_.load(batmanPath,error);
+        if(!batmanLoaded_) {
+            if(o.model==CharacterModel::Batman)throw std::runtime_error("Could not load Batman OBJ: "+error);
+            if(!assetNotice_.empty())assetNotice_+=L" / ";
+            assetNotice_+=L"蝙蝠侠模型不可用";
+            std::cerr<<"Batman unavailable: "<<error<<'\n';
+        } else std::cerr<<"Batman OBJ loaded: "<<batmanPath<<" ("<<batman_.triangleCount()<<" triangles)\n";
         if(o.farmRun)motion_.reset(true);
         motion_.setMode(o.farmRun?Mode::Patrol:o.mode);
         if(o.twilight)action(TimeSwitch);
@@ -736,14 +756,15 @@ public:
         if(path_&&!inspect)drawPaths();
         if(navVisible_&&!inspect)drawNavigation();
         if(guidesVisible_&&!inspect){renderer_.draw(guides_,1,GL_LINES);renderer_.draw(points_,1);}
-        Mesh actors;actors.vertices.reserve(12000);
+        auto& actors=actorMesh_;actors.vertices.clear();
         if(inspect) {
             Mesh pedestal;
             addBox(pedestal,{0,-.079f,0},{1.85f*actorScale_,.15f,1.85f*actorScale_},{.29f,.45f,.40f});
             appendMesh(actors,pedestal,translation(a.position)*rotationY(a.yaw+turn_));
         }
-        robot_.draw(actors,translation(a.position)*rotationY(a.yaw+turn_)*scaling({actorScale_,actorScale_,actorScale_}),
-                    obj_,a.gaitPhase,a.gaitStrength,arm_);
+        const auto& character=model_==CharacterModel::Batman?batman_:robot_;
+        character.draw(actors,translation(a.position)*rotationY(a.yaw+turn_)*scaling({actorScale_,actorScale_,actorScale_}),
+                       model_!=CharacterModel::Block,a.gaitPhase,a.gaitStrength,arm_);
         if(!inspect)drawRabbit(actors,translation(rabbit.feet())*rotationY(rabbit.yaw));
         actors_.upload(actors,GL_STREAM_DRAW);renderer_.draw(actors_,5);
         renderer_.fadedTrees(transparent);
@@ -751,7 +772,7 @@ public:
     }
     void showcaseFrame(int frame) {
         constexpr int fps=24;
-        if(frame==0){action(Reset);obj_=false;path_=false;menu_=false;depth_=3;rebuildForest();}
+        if(frame==0){action(Reset);model_=CharacterModel::Block;path_=false;menu_=false;depth_=3;rebuildForest();}
         if(frame==2*fps){action(Manual);lens_.view=View::Front;}
         if(frame==4*fps){action(Skin);action(Wave);menu_=true;}
         if(frame==6*fps){lens_.view=View::Side;menu_=false;}
@@ -772,6 +793,7 @@ public:
         const float seconds=frame/float(fps);
         if(frame==0){
             action(Reset);
+            model_=CharacterModel::Block;
             path_=true;
             patrolRouteVisible_=true;
             lens_.view=View::Follow;
@@ -846,7 +868,8 @@ public:
         }
         std::cerr<<std::fixed<<std::setprecision(3)<<"Mode: "<<motion_.status()
             <<"; speed robot="<<motion_.speedFactor(Mover::Robot)<<" rabbit="<<motion_.speedFactor(Mover::Rabbit)
-            <<"; robot ("<<a.position.x<<", "<<a.position.z<<"); skin "<<(obj_?"OBJ":"block")
+            <<"; robot ("<<a.position.x<<", "<<a.position.z<<"); skin "<<modelName(model_)
+            <<"; model triangles "<<[&](){Mesh m;(model_==CharacterModel::Batman?batman_:robot_).draw(m,identity(),model_!=CharacterModel::Block,0,0,0);return m.vertices.size()/3;}()
             <<"; depth "<<depth_<<"; rabbit ("<<motion_.rabbit.position.x<<", "<<motion_.rabbit.position.z<<")"
             <<"; rabbit state "<<states[static_cast<int>(motion_.bunny.state)]<<"; remaining "<<remaining
             <<"; plans "<<motion_.follower.plans<<"; last expanded "<<motion_.follower.expanded
@@ -861,7 +884,7 @@ int main(int argc,char** argv) {
         if(argc==2&&(std::string(argv[1])=="--help"||std::string(argv[1])=="-h")){help();return 0;}
         const auto o=args(argc,argv);
         const auto asset=o.asset.empty()?exeDir(argv[0])/"assets"/"robot.obj":o.asset;
-        Glfw glfw;Window window(o);App app(window.handle,o,asset);
+        Glfw glfw;Window window(o);App app(window.handle,o,asset,exeDir(argv[0])/"assets"/"batman.obj");
         std::cerr<<"OpenGL: "<<glGetString(GL_VERSION)<<" / "<<glGetString(GL_RENDERER)<<'\n';
         if(!o.capture.empty()) {
             const int count=static_cast<int>(std::lround(o.seconds*120));

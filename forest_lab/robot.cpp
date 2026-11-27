@@ -21,6 +21,7 @@ constexpr float hipY = 0.95f;
 constexpr float thighLength = 0.395f;
 constexpr float shinLength = 0.415f;
 constexpr Vec3 neckPivot{0, 1.525f, 0};
+constexpr Vec3 capePivot{0, 1.45f, -0.20f};
 constexpr Vec3 shoulderPivot(float sign) { return {sign * 0.392f, 1.39f, 0}; }
 constexpr Vec3 hipPivot(float sign) { return {sign * 0.143f, hipY, 0}; }
 
@@ -84,12 +85,12 @@ bool Robot::load(const std::filesystem::path& file, std::string& error) {
     const std::unordered_map<std::string, Part> groups{
         {"body", Body}, {"head", Head}, {"arm_l", ArmL}, {"arm_r", ArmR},
         {"thigh_l", ThighL}, {"thigh_r", ThighR}, {"shin_l", ShinL}, {"shin_r", ShinR},
-        {"foot_l", FootL}, {"foot_r", FootR}};
+        {"foot_l", FootL}, {"foot_r", FootR}, {"cape", Cape}};
     std::unordered_map<std::string, Color> palette;
     const std::array<Vec3, PartCount> pivots{{
         {}, neckPivot, shoulderPivot(-1), shoulderPivot(1), hipPivot(-1), hipPivot(1),
         {-0.143f, hipY-thighLength, 0}, {0.143f, hipY-thighLength, 0},
-        {-0.143f, hipY-thighLength-shinLength, 0}, {0.143f, hipY-thighLength-shinLength, 0}}};
+        {-0.143f, hipY-thighLength-shinLength, 0}, {0.143f, hipY-thighLength-shinLength, 0}, capePivot}};
 
     std::ifstream input(file);
     if (!input) { error = "cannot open robot OBJ"; return false; }
@@ -100,6 +101,7 @@ bool Robot::load(const std::filesystem::path& file, std::string& error) {
     Color color = shell;
     std::string line;
     unsigned lineNumber = 0;
+    std::size_t triangleCount = 0;
     try {
         while (std::getline(input, line)) {
             ++lineNumber;
@@ -137,6 +139,9 @@ bool Robot::load(const std::filesystem::path& file, std::string& error) {
                 std::vector<std::size_t> corners;
                 for (std::string corner; tokens >> corner;) corners.push_back(posIndex(corner, positions.size()));
                 if (corners.size() < 3) throw std::runtime_error("face must have at least three corners");
+                triangleCount += corners.size() - 2;
+                if (triangleCount > maxTriangles)
+                    throw std::runtime_error("model exceeds the 6000-triangle real-time budget");
                 // The shipped asset has convex polygons with consistent winding.
                 const Vec3 pivot = pivots[part];
                 const Vec3 a = positions[corners[0]] - pivot;
@@ -150,13 +155,15 @@ bool Robot::load(const std::filesystem::path& file, std::string& error) {
         }
         if (input.bad()) throw std::runtime_error("failed to read OBJ");
         for (const auto& group : groups) {
-            if (parsed[group.second].vertices.empty()) throw std::runtime_error("missing geometry for " + group.first);
+            if (group.second != Cape && parsed[group.second].vertices.empty())
+                throw std::runtime_error("missing geometry for " + group.first);
         }
     } catch (const std::exception& e) {
         error = "robot OBJ line " + std::to_string(lineNumber) + ": " + e.what();
         return false;
     }
     pieces_ = std::move(parsed);
+    vertexCount_ = triangleCount * 3;
     loaded_ = true;
     error.clear();
     return true;
@@ -165,6 +172,9 @@ bool Robot::load(const std::filesystem::path& file, std::string& error) {
 void Robot::draw(Mesh& out, const Mat4& root, bool imported,
                  float gaitPhase, float gaitStrength, float armLift) const {
     const bool useModel = imported && loaded_;
+    // The caller retains this staging buffer between frames; reserve once for a
+    // newly selected mesh instead of growing it while appending individual parts.
+    out.vertices.reserve(out.vertices.size() + (useModel ? vertexCount_ : 1600));
     const float strength = std::clamp(gaitStrength, 0.0f, 1.0f);
     const float stride = std::sin(gaitPhase) * strength;
     const float pelvisDrop = strength * (0.033f - 0.014f * std::cos(2.0f * gaitPhase));
@@ -182,6 +192,9 @@ void Robot::draw(Mesh& out, const Mat4& root, bool imported,
     if (useModel) {
         model(Body, body);
         model(Head, head);
+        model(Cape, body * translation(capePivot) *
+                    rotationX(0.035f + strength * (0.09f + 0.035f * std::sin(2 * gaitPhase))) *
+                    rotationZ(0.025f * stride));
     } else {
         box(body, {0, 1.24f, 0}, {0.58f, 0.50f, 0.34f}, shell);
         box(body, {0, 1.25f, 0.177f}, {0.37f, 0.27f, 0.038f}, dark);

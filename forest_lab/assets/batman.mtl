@@ -1,0 +1,32 @@
+newmtl suit
+Kd 0.280 0.320 0.380
+
+newmtl armor
+Kd 0.340 0.390 0.460
+
+newmtl cowl
+Kd 0.055 0.075 0.110
+
+newmtl boots
+Kd 0.075 0.095 0.130
+
+newmtl cape
+Kd 0.065 0.085 0.125
+
+newmtl cape_fold
+Kd 0.085 0.110 0.155
+
+newmtl gold
+Kd 0.880 0.600 0.160
+
+newmtl gold_light
+Kd 1.000 0.770 0.280
+
+newmtl skin
+Kd 0.780 0.530 0.360
+
+newmtl eyes
+Kd 0.930 0.970 1.000
+
+newmtl mouth
+Kd 0.230 0.130 0.100
