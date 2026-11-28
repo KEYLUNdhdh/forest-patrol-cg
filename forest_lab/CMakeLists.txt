@@ -27,6 +27,7 @@ add_custom_target(forest_assets
         "${CMAKE_CURRENT_SOURCE_DIR}/Farm-Patrol.cmd"
         "${CMAKE_CURRENT_SOURCE_DIR}/Batman-Patrol.cmd"
         "${CMAKE_CURRENT_SOURCE_DIR}/Batman-Chase.cmd"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Presentation-Guide.cmd"
         "$<TARGET_FILE_DIR:forest_lab>"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/countryside-v1.jpg"
@@ -87,7 +88,7 @@ endif()
 install(TARGETS forest_lab RUNTIME DESTINATION . COMPONENT Countryside)
 install(FILES assets/robot.obj assets/robot.mtl assets/batman.obj assets/batman.mtl assets/batman.rig
     assets/batman-source.txt DESTINATION assets COMPONENT Countryside)
-install(FILES README.md Farm-Patrol.cmd Batman-Patrol.cmd Batman-Chase.cmd DESTINATION . COMPONENT Countryside)
+install(FILES README.md Farm-Patrol.cmd Batman-Patrol.cmd Batman-Chase.cmd Presentation-Guide.cmd DESTINATION . COMPONENT Countryside)
 install(FILES docs/countryside-v1.jpg docs/dual-paths.jpg docs/chase-navigation.jpg docs/batman.jpg docs/batman-performance.json
     DESTINATION docs COMPONENT Countryside)
 if(MSVC)

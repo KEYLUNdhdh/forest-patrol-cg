@@ -11,6 +11,7 @@
 #include "prediction_line.hpp"
 #include "tree_fade.hpp"
 #include "daylight.hpp"
+#include "demo_guide.hpp"
 #include <GLFW/glfw3.h>
 #include <algorithm>
 #include <chrono>
@@ -41,6 +42,8 @@ struct Options {
     std::optional<float> orbitDegrees;
     std::optional<std::array<Vec3,2>> freePose;
     bool nav=false,patrolRoute=false;
+    bool demoGuide=false;
+    int demoStep=0;
     unsigned rabbitSeed=2026;
     bool rabbitSeedExplicit=false;
     bool opaqueReference=false;
@@ -60,6 +63,8 @@ void help() {
              <<"  --benchmark         time 180 real OpenGL frames after --seconds of simulation\n"
              <<"  --stats             log movement, navigation and average frame time\n"
              <<"  --nav               show the live chase route and last planning decision [V]\n"
+             <<"  --demo-guide        show the REPORT.md presentation hints [F1]\n"
+             <<"  --demo-step 1..10   open a presentation step (F2/F3: previous/next)\n"
              <<"  --rabbit-seed N     choose the rabbit behaviour seed (omit for a fresh random run)\n"
              <<"  --free-pose X Y Z TX TY TZ   free camera position and look target\n"
              <<"  --farm-run          replay the farmhouse gate pursuit\n"
@@ -85,6 +90,12 @@ Options args(int argc,char** argv) {
         else if(key=="--asset") o.asset=fs::path(take());
         else if(key=="--seconds") o.seconds=argFloat(take());
         else if(key=="--nav")o.nav=true;
+        else if(key=="--demo-guide")o.demoGuide=true;
+        else if(key=="--demo-step"){
+            const int step=argInt(take());
+            if(step<1||step>static_cast<int>(demoSteps.size()))throw std::runtime_error("Demo step must be 1..10.");
+            o.demoStep=step-1;o.demoGuide=true;
+        }
         else if(key=="--rabbit-seed"){int n=argInt(take());if(n<0)throw std::runtime_error("Expected a nonnegative seed");o.rabbitSeed=static_cast<unsigned>(n);o.rabbitSeedExplicit=true;}
         else if(key=="--free-pose"){
             std::array<Vec3,2> pose;for(auto& p:pose)p={argFloat(take()),argFloat(take()),argFloat(take())};
@@ -211,6 +222,8 @@ class App {
     int depth_;
     CharacterModel model_;
     bool path_,menu_,hudVisible_,light_,texture_,paused_=false,objLoaded_=false,batmanLoaded_=false;
+    bool demoVisible_=false;
+    int demoStep_=0;
     bool dragging_=false;
     double mouseX_=0,mouseY_=0;
     Composition composition_;
@@ -228,6 +241,8 @@ class App {
     enum {Menu=1000, Manual, Patrol, Chase, Skin, Wave, Path, DepthDown, DepthUp,
           Light, Texture, Pause, Reset, Quit, RabbitView, Front, Side, Top, Free, Follow, Overview, TimeSwitch, FarmRun,
           Guides, Nav, PatrolRoute, RobotSpeedRow, RabbitSpeedRow, RobotSlower, RobotFaster, RabbitSlower, RabbitFaster};
+    enum {DemoHints=1100,DemoPrevious,DemoNext};
+    static constexpr float demoWidth=330,demoHeight=470,demoTop=146,demoListTop=48,demoRowHeight=20;
     static Vec3 yawDir(float angle){return {std::sin(angle),0,std::cos(angle)};}
     bool mapOverlay()const{return path_||patrolRouteVisible_||guidesVisible_||navVisible_;}
     bool inspection() const {return lens_.view==View::Front||lens_.view==View::Side||(lens_.view==View::Top&&!mapOverlay());}
@@ -371,6 +386,10 @@ class App {
     void action(int cmd) {
         switch(cmd){
         case Menu: menu_=!menu_;break;
+        case DemoHints:demoVisible_=!hudVisible_||!demoVisible_;hudVisible_=true;break;
+        case DemoPrevious:case DemoNext:
+            demoVisible_=hudVisible_=true;
+            demoStep_=std::clamp(demoStep_+(cmd==DemoPrevious?-1:1),0,static_cast<int>(demoSteps.size())-1);break;
         case Manual:motion_.setMode(Mode::Manual);break;
         case Patrol:turn_=0;motion_.setMode(Mode::Patrol);paused_=false;break;
         case Chase:turn_=0;motion_.setMode(Mode::Chase);paused_=false;break;
@@ -423,9 +442,40 @@ class App {
             m.vertices.push_back({ring(2*pi*(i+1)/22),n,col});
         }
     }
-    float uiScale(int w,int h) const {return std::clamp(std::min(h/750.f,w/510.f),.40f,1.50f);}
+    float uiScale(int w,int h) const {return std::clamp(std::min(h/750.f,w/710.f),.30f,1.50f);}
     std::wstring rateLabel(Mover who)const{return std::to_wstring(int(motion_.speedFactor(who)*100))+L"%";}
     float menuX(int w,float scale)const{return w-208*scale;}
+    void drawDemoGuide(Mesh& m,float s) {
+        const float x=14*s,y=demoTop*s;
+        const Color paper{.87f,.94f,.86f},sub{.59f,.72f,.66f},green{.54f,.93f,.77f},bg{.063f,.116f,.103f},line{.16f,.26f,.22f};
+        panel(m,x,y,demoWidth*s,demoHeight*s,bg);
+        panel(m,x,y,3*s,demoHeight*s,green);
+        renderer_.label(m,x+12*s,y+9*s,16*s,paper,L"演示提示  ·  3–5 分钟");
+        renderer_.label(m,x+12*s,y+30*s,11*s,sub,L"按 REPORT.md 第 11 节排列 · 点击选择步骤");
+        for(int i=0;i<static_cast<int>(demoSteps.size());++i){
+            const float row=y+(demoListTop+i*demoRowHeight)*s;
+            const bool current=i==demoStep_;
+            if(current)panel(m,x+10*s,row,(demoWidth-20)*s,(demoRowHeight-2)*s,line);
+            renderer_.label(m,x+16*s,row+s,13*s,current?green:sub,(i<9?L"0":L"")+std::to_wstring(i+1));
+            renderer_.label(m,x+47*s,row+s,14*s,current?green:paper,demoSteps[i].title);
+            if(current)renderer_.label(m,x+278*s,row+2*s,11*s,green,L"当前");
+        }
+        const auto& step=demoSteps[demoStep_];
+        panel(m,x+12*s,y+252*s,(demoWidth-24)*s,s,line);
+        renderer_.label(m,x+12*s,y+263*s,16*s,paper,step.title);
+        renderer_.label(m,x+208*s,y+267*s,11*s,sub,step.section);
+        renderer_.label(m,x+12*s,y+289*s,11*s,green,L"操作按键");
+        for(int i=0;i<3;++i)renderer_.label(m,x+12*s,y+(306+18*i)*s,13*s,paper,step.controls[i]);
+        renderer_.label(m,x+12*s,y+365*s,11*s,green,L"讲解重点");
+        for(int i=0;i<2;++i)renderer_.label(m,x+12*s,y+(382+18*i)*s,13*s,paper,step.talking[i]);
+        renderer_.label(m,x+12*s,y+424*s,11*s,{1,.75f,.43f},step.reminder);
+        panel(m,x+12*s,y+446*s,94*s,24*s,line);
+        panel(m,x+114*s,y+446*s,94*s,24*s,line);
+        panel(m,x+216*s,y+446*s,102*s,24*s,line);
+        renderer_.label(m,x+19*s,y+450*s,12*s,demoStep_?paper:sub,L"上一步 [F2]");
+        renderer_.label(m,x+121*s,y+450*s,12*s,demoStep_+1<static_cast<int>(demoSteps.size())?paper:sub,L"下一步 [F3]");
+        renderer_.label(m,x+230*s,y+450*s,12*s,paper,L"收起 [F1]");
+    }
     void drawHud(int w,int h,const Mat4& sceneVP) {
         Mesh m;
         const float s=uiScale(w,h),pad=14*s;
@@ -471,6 +521,8 @@ class App {
         if(!assetNotice_.empty())renderer_.label(m,pad,pad+117*s,14.f*s,{1,.61f,.35f},assetNotice_);
 
         float x=menuX(w,s);
+        panel(m,x-204*s,pad,194*s,32*s,bg);
+        renderer_.label(m,x-192*s,pad+7*s,15*s,demoVisible_?green:paper,demoVisible_?L"收起演示提示 [F1]":L"演示提示 [F1]");
         panel(m,x,pad,194*s,32*s,bg);
         renderer_.label(m,x+12*s,pad+7*s,15.f*s,paper,menu_?L"关闭菜单  [Tab]":L"操作菜单  [Tab]");
         if(menu_) {
@@ -523,6 +575,7 @@ class App {
             renderer_.label(m,pad+9*s,y+22*s,12*s,paper,L"规划 "+std::to_wstring(chase?f.plans:0)+
                 L" 次  ·  上次展开 "+std::to_wstring(chase?f.expanded:0)+L" 格  ·  "+note);
         }
+        if(demoVisible_)drawDemoGuide(m,s);
 
         auto projection=identity();projection.m[0]=2.f/w;projection.m[5]=-2.f/h;
         projection.m[12]=-1;projection.m[13]=1;
@@ -537,6 +590,20 @@ class App {
         if(!ww||!wh||!hudVisible_)return;
         x*=double(fw)/ww;y*=double(fh)/wh;
         const float s=uiScale(fw,fh),pad=14*s,mx=menuX(fw,s);
+        if(x>=mx-204*s&&x<=mx-10*s&&y>=pad&&y<pad+32*s){action(DemoHints);return;}
+        if(demoVisible_&&x>=pad&&x<pad+demoWidth*s&&y>=demoTop*s&&y<(demoTop+demoHeight)*s){
+            const float dx=float((x-pad)/s),dy=float(y/s-demoTop);
+            if(dx>=10&&dx<demoWidth-10&&dy>=demoListTop&&dy<demoListTop+demoSteps.size()*demoRowHeight){
+                const int row=int((dy-demoListTop)/demoRowHeight);
+                if(std::fmod(dy-demoListTop,demoRowHeight)<demoRowHeight-2)demoStep_=row;
+            }
+            if(dy>=446&&dy<470){
+                if(dx>=12&&dx<106)action(DemoPrevious);
+                else if(dx>=114&&dx<208)action(DemoNext);
+                else if(dx>=216&&dx<318)action(DemoHints);
+            }
+            return;
+        }
         if(x<mx||x>mx+194*s) return;
         if(y>=pad&&y<pad+32*s){action(Menu);return;}
         if(menu_&&y>=pad+71*s) {
@@ -554,6 +621,9 @@ class App {
     void onKey(int key){
         switch(key){
         case GLFW_KEY_ESCAPE:action(Quit);break;
+        case GLFW_KEY_F1:action(DemoHints);break;
+        case GLFW_KEY_F2:action(DemoPrevious);break;
+        case GLFW_KEY_F3:action(DemoNext);break;
         case GLFW_KEY_TAB:action(Menu);break; case GLFW_KEY_M:action(Manual);break;
         case GLFW_KEY_SPACE:action(Patrol);break; case GLFW_KEY_C:action(Chase);break;
         case GLFW_KEY_O:action(Skin);break;case GLFW_KEY_F:action(Wave);break;
@@ -576,6 +646,7 @@ public:
         model_(o.model),path_(o.path),menu_(o.menu),hudVisible_(o.hud),light_(o.light),texture_(o.texture),arm_(o.arm) {
         std::string error;
         navVisible_=o.nav;patrolRouteVisible_=o.patrolRoute;
+        demoVisible_=o.demoGuide;demoStep_=o.demoStep;
         if(o.freePose){
             freePos_=(*o.freePose)[0];Vec3 look=normalize((*o.freePose)[1]-freePos_);
             freeYaw_=std::atan2(look.x,look.z);freePitch_=std::clamp(std::asin(look.y),-1.44f,1.44f);

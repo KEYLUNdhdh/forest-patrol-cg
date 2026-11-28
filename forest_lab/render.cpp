@@ -136,7 +136,7 @@ GLuint shader(GLenum type,const char* src) {
 
 // Cache Chinese glyphs from the installed Windows UI font as grayscale.
 struct Renderer::Font {
-    static constexpr int cell=32, atlas=512, cols=atlas/cell, capacity=cols*cols;
+    static constexpr int cell=32, atlas=1024, cols=atlas/cell, capacity=cols*cols;
     struct Glyph {float u0,v0,u1,v1,advance;};
     GLuint texture=0;
     HDC dc=nullptr;
