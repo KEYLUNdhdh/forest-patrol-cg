@@ -48,6 +48,8 @@ struct Options {
     bool rabbitSeedExplicit=false;
     bool opaqueReference=false;
     bool night=false,twilight=false,farmRun=false,stats=false,benchmark=false;
+    bool showcaseAudit=false;
+    std::optional<float> showcaseAt;
     fs::path capture,asset;
 };
 void help() {
@@ -70,6 +72,8 @@ void help() {
              <<"  --farm-run          replay the farmhouse gate pursuit\n"
              <<"  --showcase          27 seconds of 24 fps PPM frames on stdout\n"
              <<"  --showcase-long     5 minutes of 30 fps PPM frames on stdout\n";
+    std::cout<<"  --showcase-audit    rehearse the 5-minute storyboard and verify its events\n"
+             <<"  --showcase-at N     capture storyboard time N (requires --capture, 0 <= N < 300)\n";
 }
 Options args(int argc,char** argv) {
     Options o;
@@ -139,6 +143,8 @@ Options args(int argc,char** argv) {
         else if(key=="--farm-run")o.farmRun=true;
         else if(key=="--showcase")o.showcase=true;
         else if(key=="--showcase-long")o.showcaseLong=true;
+        else if(key=="--showcase-audit")o.showcaseAudit=true;
+        else if(key=="--showcase-at")o.showcaseAt=argFloat(take());
         else if(key=="--arm")o.arm=0.95f;
         else if(key=="--no-hud")o.hud=false;
         else if(key=="--no-light")o.light=false;
@@ -151,6 +157,11 @@ Options args(int argc,char** argv) {
     if(o.benchmark&&(o.showcase||o.showcaseLong||!o.capture.empty()))throw std::runtime_error("Benchmark cannot be combined with capture or showcase.");
     if((o.showcase||o.showcaseLong)&&!o.capture.empty())throw std::runtime_error("Choose either --showcase or --capture.");
     if(o.opaqueReference&&o.capture.empty())throw std::runtime_error("--opaque-reference requires --capture.");
+    if(o.showcaseAt&&(o.capture.empty()||*o.showcaseAt<0||*o.showcaseAt>=300||o.seconds!=0))
+        throw std::runtime_error("--showcase-at requires --capture, time 0..<300, and no --seconds.");
+    if(o.showcaseAudit&&(o.showcase||o.showcaseLong||o.benchmark||!o.capture.empty()))
+        throw std::runtime_error("--showcase-audit cannot be combined with recording, capture or benchmark.");
+    if((o.showcaseLong||o.showcaseAudit||o.showcaseAt)&&!o.rabbitSeedExplicit){o.rabbitSeed=2026;o.rabbitSeedExplicit=true;}
     if(!o.rabbitSeedExplicit){
         std::random_device rd;
         const auto now=static_cast<unsigned long long>(std::chrono::high_resolution_clock::now().time_since_epoch().count());
@@ -181,7 +192,7 @@ struct Window {
         glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
         glfwWindowHint(GLFW_SAMPLES,4);
         glfwWindowHint(GLFW_STENCIL_BITS,8);
-        const bool interactive=o.capture.empty()&&!o.showcase&&!o.showcaseLong&&!o.benchmark;
+        const bool interactive=o.capture.empty()&&!o.showcase&&!o.showcaseLong&&!o.showcaseAudit&&!o.benchmark;
         glfwWindowHint(GLFW_VISIBLE,interactive?GLFW_TRUE:GLFW_FALSE);
         handle=glfwCreateWindow(o.width,o.height,u8"森林巡检 · 计算机图形学实验",nullptr,nullptr);
         if(!handle) throw std::runtime_error("Could not create an OpenGL 3.3 Core window.");
@@ -222,8 +233,10 @@ class App {
     int depth_;
     CharacterModel model_;
     bool path_,menu_,hudVisible_,light_,texture_,paused_=false,objLoaded_=false,batmanLoaded_=false;
-    bool demoVisible_=false;
+    bool demoVisible_=false,recordingLayout_=false;
     int demoStep_=0;
+    int showcaseWidth_=0,showcaseHeight_=0;
+    bool showcaseFarmCaught_=false,showcaseFreeCaught_=false,showcaseFarmGate_=false;
     bool dragging_=false;
     double mouseX_=0,mouseY_=0;
     Composition composition_;
@@ -479,6 +492,7 @@ class App {
     void drawHud(int w,int h,const Mat4& sceneVP) {
         Mesh m;
         const float s=uiScale(w,h),pad=14*s;
+        const float bottom=h-(recordingLayout_?h*.12f:0.f);
         const Color paper={.87f,.94f,.86f},sub={.59f,.72f,.66f},green={.54f,.93f,.77f},bg={.063f,.116f,.103f},line={.16f,.26f,.22f};
         if(lens_.view==View::Overview){
             auto screen=[&](Vec3 p){auto q=transformPoint(sceneVP,WorldMap::ground(p)+Vec3{0,.4f,0});
@@ -547,17 +561,17 @@ class App {
         if(w>460*s) {
             const auto hint=lens_.view==View::Overview?L"全图    橙点：机器人    白点：兔子    右键旋转    滚轮缩放":lens_.view==View::Free?L"方向键、PgUp / PgDn 移动相机    右键转向    Tab 菜单":
                 L"WASD 移动    Q/E 转向    +/- 缩放    右键绕看    Tab 菜单";
-            panel(m,pad,h-pad-31*s,std::min(float(w)-2*pad,552*s),31*s,bg);
-            renderer_.label(m,pad+10*s,h-pad-25*s,14.f*s,paper,hint);
+            panel(m,pad,bottom-pad-31*s,std::min(float(w)-2*pad,552*s),31*s,bg);
+            renderer_.label(m,pad+10*s,bottom-pad-25*s,14.f*s,paper,hint);
         }
         if((path_||patrolRouteVisible_)&&!inspection()){
-            float y=h-pad-57*s;
+            float y=bottom-pad-57*s;
             panel(m,pad,y,(path_&&patrolRouteVisible_?385.f:path_?256.f:137.f)*s,22*s,bg);
             if(path_)renderer_.label(m,pad+9*s,y+2*s,13*s,rabbitInk,L"兔子  实线：已走过  /  虚线：预测未来 4 秒");
             if(patrolRouteVisible_)renderer_.label(m,pad+(path_?262:9)*s,y+2*s,13*s,patrolInk,L"机器人：预设巡逻");
         }
         if(navVisible_&&!inspection()){
-            float y=h-pad-(path_||patrolRouteVisible_?103:79)*s;
+            float y=bottom-pad-(path_||patrolRouteVisible_?103:79)*s;
             const auto& f=motion_.follower;
             std::wstring title=L"黄色：追赶导航   ";
             if(motion_.mode!=Mode::Chase)title+=L"按 C 开始追赶";
@@ -705,9 +719,8 @@ public:
         glEnable(GL_DEPTH_TEST);
         glClearColor(.57f,.71f,.65f,1);
     }
-    void tick(float dt,bool live) {
+    void tick(float dt,bool live,Vec3 input={}) {
         daylight_.advance(dt);
-        Vec3 input;
         if(live) {
             const auto key=[&](int k){return glfwGetKey(w_,k)==GLFW_PRESS?1.f:0.f;};
             const auto c=camera();
@@ -839,73 +852,132 @@ public:
     void showcaseLongFrame(int frame) {
         constexpr int fps=30;
         const float seconds=frame/float(fps);
-        if(frame==0){
-            action(Reset);
-            model_=CharacterModel::Block;
-            path_=true;
-            patrolRouteVisible_=true;
-            lens_.view=View::Follow;
-            menu_=false;
+        const auto at=[&](int t){return frame==t*fps;};
+        const auto event=[&](const char* name){
+            std::cerr<<"STORY_EVENT {\"event\":\""<<name<<"\",\"time\":"<<std::fixed<<std::setprecision(3)<<seconds<<"}\n";
+        };
+        const auto freeCamera=[&](Vec3 eye,Vec3 target){
+            lens_.view=View::Free;freePos_=eye;
+            const auto d=normalize(target-eye);freeYaw_=std::atan2(d.x,d.z);freePitch_=std::asin(d.y);
+        };
+        const auto scale=[&](float value){if(motion_.setScale(value))actorScale_=value;};
+        Vec3 input;
+        if(at(0)){
+            if(!objLoaded_||!batmanLoaded_)throw std::runtime_error("The complete video needs both OBJ and Batman assets.");
+            glfwGetWindowSize(w_,&showcaseWidth_,&showcaseHeight_);
+            showcaseFarmCaught_=showcaseFreeCaught_=showcaseFarmGate_=false;
+            recordingLayout_=true;
+            action(Reset);model_=CharacterModel::Block;
+            path_=patrolRouteVisible_=guidesVisible_=navVisible_=menu_=demoVisible_=false;
+            hudVisible_=light_=texture_=true;daylight_=Daylight(false);lens_.select(View::Overview);
+            if(depth_!=3){depth_=3;rebuildForest();}event("opening");
         }
-        // Model proof: each view contains a visible transform or animation.
-        if(frame==15*fps){action(Manual);lens_.view=View::Front;menu_=false;path_=false;patrolRouteVisible_=false;}
-        if(seconds>=15&&seconds<27){
-            turn_=.28f*std::sin((seconds-15)*1.15f);
-            arm_=.95f*(.5f+.5f*std::sin((seconds-15)*2.2f));
-            actorScale_=.94f+.12f*(.5f+.5f*std::sin((seconds-15)*1.7f));
+        if(seconds<5)lens_.overviewYaw=.16f+.025f*seconds;
+        if(at(5))action(Follow);
+
+        // Inspect each model first, then show the three root transforms separately.
+        if(at(15)){action(Reset);action(Manual);lens_.view=View::Front;event("models");}
+        if(seconds>=15&&seconds<21)arm_=.95f*(.5f-.5f*std::cos((seconds-15)*pi/3));
+        if(at(21)){lens_.view=View::Side;arm_=0;}
+        if(seconds>=21&&seconds<27)input=point(.7f,0);
+        if(at(27)){action(Reset);action(Manual);lens_.view=View::Top;}
+        if(seconds>=27&&seconds<33)turn_=(seconds-27)*.40f;
+        if(at(33)){model_=CharacterModel::Obj;turn_=0;lens_.view=View::Front;event("obj");}
+        if(seconds>=33&&seconds<40){arm_=.95f*(.5f-.5f*std::cos((seconds-33)*pi/3.5f));turn_=.20f*std::sin(seconds-33);}
+        if(at(40)){model_=CharacterModel::Batman;turn_=0;event("batman");}
+        if(seconds>=40&&seconds<46){arm_=.95f*(.5f-.5f*std::cos((seconds-40)*pi/3));turn_=.28f*std::sin((seconds-40)*.6f);}
+        if(at(46)){lens_.view=View::Side;arm_=turn_=0;}
+        if(seconds>=46&&seconds<51)input=point(.7f,0);
+        if(at(51)){
+            action(Reset);action(Manual);
+            freeCamera({-7,4,-9},{0,1,0});event("translation");
         }
-        if(frame==27*fps){lens_.view=View::Side;turn_=0;}
-        if(seconds>=27&&seconds<39)actorScale_=.82f+.36f*(.5f+.5f*std::sin((seconds-27)*1.3f));
-        if(frame==39*fps){lens_.view=View::Top;turn_=0;actorScale_=1.22f;path_=false;patrolRouteVisible_=false;}
-        if(seconds>=39&&seconds<50){
-            turn_=std::remainder((seconds-39)*.85f,2*pi);
-            actorScale_=1.18f+.10f*(.5f+.5f*std::sin((seconds-39)*1.2f));
+        if(seconds>=51&&seconds<57)input=point(seconds<54?.65f:-.65f,0);
+        if(seconds>=57&&seconds<63)turn_=(seconds-57)*2*pi/6;
+        if(seconds>=63&&seconds<70){turn_=0;scale(1.f+.30f*std::sin((seconds-63)*pi/3.5f));}
+
+        // All comparison shots keep one camera and change one rendering control.
+        if(at(70)){action(Reset);action(Manual);paused_=true;model_=CharacterModel::Obj;
+            freeCamera({-7,19,-11},{-23,1,-21});event("countryside");}
+        if(at(80)){
+            const Instance* tree=nullptr;float nearest=1e9f;
+            for(const auto& i:world_.instances)if(i.kind==Prop::Pine&&world_.roads.distance(i.p)<8&&gap(i.p,{})>8){
+                const float distance=gap(i.p,{});if(distance<nearest){nearest=distance;tree=&i;}}
+            if(!tree)throw std::runtime_error("No roadside fractal tree for the storyboard.");
+            const auto inward=normalize(xz(tree->p)*-1.f);
+            freeCamera(tree->p+inward*11.f+Vec3{0,6,0},tree->p+Vec3{0,2.5f*tree->scale,0});
+            depth_=1;rebuildForest();event("fractal_low");
         }
-        if(frame==50*fps){action(Skin);action(Wave);lens_.view=View::Front;turn_=0;actorScale_=1;}
-        if(seconds>=50&&seconds<70){
-            actorScale_=.92f+.16f*(.5f+.5f*std::sin((seconds-50)*1.8f));
-            arm_=.95f*(.5f+.5f*std::sin((seconds-50)*2.4f));
-            if(frame==60*fps)lens_.view=View::Side;
+        if(at(86)){depth_=4;rebuildForest();event("fractal_high");}
+        if(at(92)){depth_=3;rebuildForest();freeCamera({-7,19,-11},{-23,1,-21});}
+        if(at(95)||at(98))action(Light);
+        if(at(104)||at(107))action(Texture);
+        if(at(110))action(TimeSwitch);
+
+        // The cyan line and the robot use the same RoadEdge::at() samples.
+        if(at(125)){daylight_=Daylight(false);action(Reset);model_=CharacterModel::Obj;
+            lens_.select(View::Overview);patrolRouteVisible_=guidesVisible_=true;event("bezier");}
+        if(at(136)){guidesVisible_=false;lens_.overviewSpan=.82f;}
+        if(at(146))action(Follow);
+
+        if(at(155)){patrolRouteVisible_=guidesVisible_=false;action(Manual);event("camera");}
+        if(seconds>=155&&seconds<166){
+            const float t=seconds-155;
+            freeCamera({-10+4*std::sin(t*.14f),5,-12+3*std::cos(t*.14f)},{0,1,0});
         }
-        // World proof: fixed camera, recursive depth, lighting and texture
-        // switches remain visible long enough to compare.
-        if(frame==70*fps){action(Reset);lens_.view=View::Rabbit;depth_=1;rebuildForest();}
-        if(frame==82*fps){depth_=4;rebuildForest();}
-        if(frame==94*fps){action(Light);}
-        if(frame==104*fps){action(Texture);}
-        if(frame==114*fps){action(Texture);action(Light);}
-        if(frame==122*fps){action(TimeSwitch);}
-        // Bezier proof: control polygon, top map, then a moving patrol shot.
-        if(frame==125*fps){guidesVisible_=true;lens_.view=View::Overview;action(Patrol);menu_=false;}
-        if(frame==137*fps){lens_.view=View::Top;}
-        if(frame==147*fps){lens_.view=View::Follow;}
-        if(frame==155*fps){guidesVisible_=false;lens_.view=View::Free;menu_=true;}
-        // Camera/interaction proof: a continuous free-camera sweep and menu.
-        if(seconds>=155&&seconds<185){
-            freePos_.x=-18.f+8.f*std::sin((seconds-155)*.24f);
-            freePos_.z=-18.f+8.f*std::cos((seconds-155)*.24f);
-            freeYaw_=std::atan2(-freePos_.x,-freePos_.z);
-            freePitch_=-.28f+.06f*std::sin((seconds-155)*.4f);
+        if(at(161))menu_=true;
+        if(at(166)){demoVisible_=true;demoStep_=5;}
+        if(at(172)){demoVisible_=menu_=false;action(Follow);}
+        if(seconds>=172&&seconds<178)lens_.orbit(.009f,0,composition_.heading(),composition_.pitch());
+        if(at(178)){action(RabbitView);lens_.distance=6.7f;}
+
+        if(at(185)){action(FarmRun);model_=CharacterModel::Batman;daylight_=Daylight(false);
+            path_=navVisible_=patrolRouteVisible_=true;lens_.select(View::Overview);event("farm_start");}
+        if(at(191))action(Follow);
+        if(at(205))freeCamera({-7,19,-11},{-23,1,-21});
+        if(at(214))action(RabbitView);
+        if(at(224))action(Overview);
+        if(at(231)){
+            action(Reset);action(Manual);model_=CharacterModel::Batman;
+            path_=navVisible_=true;patrolRouteVisible_=false;lens_.select(View::Overview);lens_.overviewSpan=.76f;
+            motion_.adjustSpeed(Mover::Robot,-1);event("free_start");
         }
-        if(frame==175*fps){menu_=false;lens_.view=View::Follow;}
-        if(frame==185*fps){
-            action(FarmRun);
-            path_=true;
-            patrolRouteVisible_=true;
-            lens_.view=View::Follow;
+        if(at(235)){action(Chase);event("free_chase");}
+        if(at(239)){motion_.adjustSpeed(Mover::Rabbit,1);event("rabbit_faster");}
+        if(at(244)){motion_.adjustSpeed(Mover::Rabbit,-1);event("rabbit_normal");}
+        if(at(257)){motion_.adjustSpeed(Mover::Robot,1);event("robot_normal");}
+        if(at(250))action(RabbitView);
+        if(at(267))action(Overview);
+
+        if(at(275)){path_=navVisible_=patrolRouteVisible_=guidesVisible_=false;
+            paused_=true;hudVisible_=false;arm_=turn_=0;lens_.view=View::Front;event("window_start");}
+        if(at(280)||at(286)||at(292)){
+            const int width=at(280)?showcaseWidth_/2:showcaseWidth_;
+            const int height=at(286)?showcaseHeight_*2/3:showcaseHeight_;
+            glfwSetWindowSize(w_,std::max(320,width),std::max(240,height));glfwPollEvents();
+            int fw,fh;glfwGetFramebufferSize(w_,&fw,&fh);
+            std::cerr<<"STORY_EVENT {\"event\":\"resize\",\"time\":"<<seconds<<",\"width\":"<<fw<<",\"height\":"<<fh<<"}\n";
         }
-        if(frame==185*fps){
-            action(FarmRun);
-            path_=true;
-            patrolRouteVisible_=true;
-            lens_.view=View::Follow;
+        if(at(299)){onKey(GLFW_KEY_ESCAPE);event("exit_requested");}
+
+        const auto before=motion_.robot.position;
+        const auto oldMode=motion_.mode;const auto oldState=motion_.chaseState;
+        tick(1.f/fps,false,input);
+        if(seconds>=185&&seconds<231){
+            if(oldMode==Mode::Patrol&&motion_.mode==Mode::Chase)event("farm_chase");
+            if(motion_.mode==Mode::Chase&&before.x< -19&&motion_.robot.position.x>=-19){
+                showcaseFarmGate_=motion_.robot.position.z>=-26.5f&&motion_.robot.position.z<=-22.5f;
+                if(showcaseFarmGate_)event("farm_gate");
+            }
+            if(oldState!=ChaseState::Caught&&motion_.chaseState==ChaseState::Caught){showcaseFarmCaught_=true;event("farm_caught");}
         }
-        if(frame==230*fps){lens_.view=View::Rabbit;}
-        if(frame==260*fps){lens_.view=View::Overview;}
-        if(frame==280*fps){action(TimeSwitch);}
-        if(frame==290*fps){lens_.view=View::Overview;lens_.overviewSpan=.82f;}
-        if(seconds>=290)lens_.overviewSpan=.82f+.12f*(.5f+.5f*std::sin((seconds-290)*.8f));
-        tick(1.f/fps,false);
+        if(seconds>=235&&seconds<275&&oldState!=ChaseState::Caught&&motion_.chaseState==ChaseState::Caught){
+            showcaseFreeCaught_=true;event("free_caught");
+        }
+    }
+    void verifyShowcase()const {
+        if(!showcaseFarmCaught_||!showcaseFreeCaught_||!showcaseFarmGate_||!glfwWindowShouldClose(w_))
+            throw std::runtime_error("Storyboard incomplete: farmhouse gate/capture, free capture or clean exit missing.");
     }
     void log()const {
         const auto& a=motion_.robot;
@@ -935,12 +1007,18 @@ int main(int argc,char** argv) {
         Glfw glfw;Window window(o);App app(window.handle,o,asset,exeDir(argv[0])/"assets"/"batman.obj");
         std::cerr<<"OpenGL: "<<glGetString(GL_VERSION)<<" / "<<glGetString(GL_RENDERER)<<'\n';
         if(!o.capture.empty()) {
-            const int count=static_cast<int>(std::lround(o.seconds*120));
-            for(int i=0;i<count;++i)app.tick(1.f/120,false);
+            if(o.showcaseAt)for(int i=0;i<=int(*o.showcaseAt*30);++i)app.showcaseLongFrame(i);
+            else {
+                const int count=static_cast<int>(std::lround(o.seconds*120));
+                for(int i=0;i<count;++i)app.tick(1.f/120,false);
+            }
             int w,h;glfwGetFramebufferSize(window.handle,&w,&h);
             if(w<=0||h<=0)throw std::runtime_error("Framebuffer is unavailable.");
             app.draw(w,h,o.opaqueReference);writePpm(o.capture,w,h);app.log();
             std::cerr<<"Saved "<<w<<'x'<<h<<" to "<<o.capture<<'\n';
+        } else if(o.showcaseAudit){
+            for(int i=0;i<300*30;++i)app.showcaseLongFrame(i);
+            app.verifyShowcase();std::cout<<"PASS: 9000 storyboard frames, both captures, gate and normal exit\n";
         } else if(o.benchmark){
             for(int i=0;i<int(std::lround(o.seconds*120));++i)app.tick(1.f/120,false);
             int w,h;glfwGetFramebufferSize(window.handle,&w,&h);
@@ -958,9 +1036,14 @@ int main(int argc,char** argv) {
 #endif
             int w,h;glfwGetFramebufferSize(window.handle,&w,&h);
             if(w<=0||h<=0)throw std::runtime_error("Framebuffer is unavailable.");
-            for(int i=0;i<300*30;++i){app.showcaseLongFrame(i);app.draw(w,h);writePpm(std::cout,w,h);}
+            for(int i=0;i<300*30;++i){
+                app.showcaseLongFrame(i);
+                int fw,fh;glfwGetFramebufferSize(window.handle,&fw,&fh);
+                app.draw(fw,fh);writePpmCanvas(std::cout,fw,fh,w,h);
+            }
             std::cout.flush();
             if(!std::cout)throw std::runtime_error("Showcase output stream closed.");
+            app.verifyShowcase();
             app.log();
         } else if(o.showcase) {
 #ifdef _WIN32

@@ -50,4 +50,5 @@ public:
 void panel(Mesh&,float x,float y,float w,float h,Color color);
 void writePpm(const std::filesystem::path& file,int width,int height);
 void writePpm(std::ostream& out,int width,int height);
+void writePpmCanvas(std::ostream& out,int width,int height,int canvasWidth,int canvasHeight);
 }

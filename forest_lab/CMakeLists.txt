@@ -46,6 +46,7 @@ target_link_libraries(forest_bcrw_tests PRIVATE forest_motion)
 add_test(NAME forest_bcrw COMMAND forest_bcrw_tests)
 
 if(BUILD_TESTING)
+    add_test(NAME forest_showcase COMMAND forest_lab --showcase-audit --size 640x360 --rabbit-seed 2026)
     add_executable(forest_prediction_line_tests prediction_line_tests.cpp)
     add_test(NAME forest_prediction_line COMMAND forest_prediction_line_tests)
     add_executable(forest_model_tests model_tests.cpp robot.cpp)

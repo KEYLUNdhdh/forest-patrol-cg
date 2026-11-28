@@ -95,4 +95,18 @@ $viewer = ".\run\ForestPatrol\forest_lab.exe"
 & $viewer --view overview --time night --size 540x960 --capture night.ppm
 ```
 
-原有录制工具保留在 make_demo.py，录像不是本版运行依赖。旧版画面对照保存在 docs 下。
+完整演示视频沿用原来的七段顺序，总长 **5:00，1920×1080，30 FPS，无声中文字幕**。涵盖三套模型、分别演示的平移/旋转/缩放、同机位分形与渲染比较、曲线巡逻、相机与菜单、农舍绕行、BCRW 自由追赶和真实窗口比例变化。[视频大纲](video/voiceover_zh-CN.txt) 说明镜头与措辞；[字幕分镜](video/storyboard.json) 是录制脚本的输入，F1 十步提示只在交互章节短暂出现。
+
+安装 Python 3 和带 libass/libx264 的 FFmpeg（ffmpeg、ffprobe 均可在 PATH 中找到）后，从仓库根目录运行：
+
+```powershell
+python forest_lab/make_long_demo.py run/ForestPatrol/forest_lab.exe `
+  project_materials/outputs/演示素材/Forest-Patrol-Complete-5min-subtitled.mp4 `
+  --work-dir project_materials/work/video-update
+```
+
+脚本先以种子 2026 预演全部 9000 步，用实际追赶、过门和捕获事件对齐字幕，再读取程序原生 OpenGL 帧编码。它检查录制与预演事件一致、9000 帧、1080p、30 FPS、300 秒和无音轨，并保存同名 SRT 与包含源代码、EXE、模型、视频 SHA-256 的 JSON。Windows 字幕使用 Microsoft YaHei。`--prepare-only` 只预演并生成字幕；`--ffmpeg` / `--ffprobe` 可显式指定工具路径。输出已存在时拒绝覆盖，请为再次录制选择新的文件名。
+
+分镜通过现有运动控制器、相机和菜单状态执行。片尾使用 GLFW 实际将窗口改为 960×1080、1920×720，再恢复 1920×1080；按真实 framebuffer 重算投影，并在固定视频画布内补黑边，不拉伸。299 秒调用 Esc 的正常关闭处理，最后一秒输出完毕后进程正常退出。这是程序生成的真实渲染录像，不代表真人现场操作。
+
+检查某一镜头时可运行 `run/ForestPatrol/forest_lab.exe --showcase-at 253 --capture preview.ppm --size 1920x1080`。`--showcase-audit` 只验证分镜事件；这项检查同时纳入 CTest。录制所需工具不属于程序的运行依赖。短版工具 make_demo.py 和既有视频、截图继续保留。

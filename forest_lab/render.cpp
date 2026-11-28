@@ -341,4 +341,20 @@ void writePpm(std::ostream& out,int w,int h) {
     for(int y=h-1;y>=0;--y) out.write(reinterpret_cast<const char*>(rgb.data()+std::size_t(y)*w*3),std::streamsize(w)*3);
     if(!out) throw std::runtime_error("Could not save framebuffer image.");
 }
+void writePpmCanvas(std::ostream& out,int w,int h,int canvasWidth,int canvasHeight) {
+    if(w==canvasWidth&&h==canvasHeight){writePpm(out,w,h);return;}
+    if(w<=0||h<=0||w>canvasWidth||h>canvasHeight)throw std::runtime_error("Framebuffer does not fit the recording canvas.");
+    std::vector<unsigned char> rgb(static_cast<std::size_t>(w)*h*3),row(static_cast<std::size_t>(canvasWidth)*3,0);
+    glReadBuffer(GL_BACK);glPixelStorei(GL_PACK_ALIGNMENT,1);
+    glReadPixels(0,0,w,h,GL_RGB,GL_UNSIGNED_BYTE,rgb.data());
+    if(glGetError()!=GL_NO_ERROR)throw std::runtime_error("OpenGL framebuffer read failed.");
+    const int left=(canvasWidth-w)/2,top=(canvasHeight-h)/2;
+    out<<"P6\n"<<canvasWidth<<' '<<canvasHeight<<"\n255\n";
+    for(int y=0;y<canvasHeight;++y){
+        std::fill(row.begin(),row.end(),0);
+        if(y>=top&&y<top+h)std::copy_n(rgb.data()+std::size_t(h-1-(y-top))*w*3,std::size_t(w)*3,row.data()+left*3);
+        out.write(reinterpret_cast<const char*>(row.data()),std::streamsize(row.size()));
+    }
+    if(!out)throw std::runtime_error("Could not save recording canvas.");
+}
 }
