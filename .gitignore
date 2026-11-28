@@ -2,4 +2,7 @@ build/
 build_*/
 run/
 # Local reports, captured media, conversion tools and task working files.
-/project_materials/
+/project_materials/*
+!/project_materials/outputs/
+/project_materials/outputs/*
+!/project_materials/outputs/叶信南_2025081001024_计算机图形学实验报告_按原模板修订.docx
